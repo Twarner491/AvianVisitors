@@ -100,6 +100,17 @@
   var VIEW_TITLES = ['Heard Recently', 'Heard Recently', 'Avian Atlas'];
   var EMPTY_WINDOW_COPY = 'no detections heard in this window';
   var staticHead = document.querySelector('.static-head');
+  // iPad (iOS 12): Safari 12 cannot decode WebP, so the empty-nest artwork
+  // falls back to PNG copies there. Safari never encodes WebP from a canvas,
+  // so this probe also picks PNG on newer Safari, which is harmless.
+  var WEBP_OK = (function () {
+    try {
+      var c = document.createElement('canvas');
+      return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (e) { return false; }
+  })();
+  var NEST_SRC = WEBP_OK ? './nest.webp' : './nest.png';
+  var NEST_EGGS_SRC = WEBP_OK ? './nest-eggs.webp' : './nest-eggs.png';
   var staticTitle = document.getElementById('staticTitle');
   function applySiteName(value) {
     var name = typeof value === 'string' ? value.trim() : '';
@@ -878,7 +889,11 @@
   // save path or changes filtering, sorting, recordings, or deep links.
   var ATLAS_STYLE_KEY = 'bird:atlasStyle:v1';
   var sessionAtlasStyle = null;
+  // iPad (iOS 12): the stamp Atlas is built on :has(), container queries
+  // and individual transforms that Safari 12 cannot render, so that browser
+  // always gets the classic illustrated cards.
   function atlasStyle() {
+    if (typeof document !== 'undefined' && document.documentElement.classList.contains('legacy-safari')) return 'classic';
     if (sessionAtlasStyle !== null) return sessionAtlasStyle;
     return readLS(ATLAS_STYLE_KEY, 'stamps') === 'classic' ? 'classic' : 'stamps';
   }
@@ -953,6 +968,82 @@
   // Store the preference separately from the resolved theme on <html>.
   // New installs default to auto. Existing light and dark choices from the
   // legacy key are both preserved.
+  // ---- Sun and moon ----
+  // Sunrise/sunset (SunCalc's method, accurate to about a minute) and the
+  // moon's phase, worked out in the browser from the sky location that
+  // forecast.php publishes (the forecast place, else the station). Shared
+  // with the weather badge (thermopro.js) through window.__avianSky.
+  var SKY_LOC_KEY = 'avian:sky:loc';
+  var skyLocation = (function () {
+    var parts = String(readLS(SKY_LOC_KEY, '')).split(',');
+    var lat = parseFloat(parts[0]), lon = parseFloat(parts[1]);
+    return isFinite(lat) && isFinite(lon) ? { lat: lat, lon: lon } : null;
+  })();
+  var SKY_RAD = Math.PI / 180;
+  var SKY_DAY_MS = 86400000;
+  var SKY_J1970 = 2440588, SKY_J2000 = 2451545;
+  function skyJulian(ms) { return ms / SKY_DAY_MS - 0.5 + SKY_J1970; }
+  // Sunrise and sunset (ms) for the local calendar day containing `when`, or
+  // null in polar day/night when the sun does not cross the horizon.
+  function sunTimes(when, lat, lon) {
+    var noon = new Date(when);
+    noon.setHours(12, 0, 0, 0);
+    var lw = SKY_RAD * -lon, phi = SKY_RAD * lat;
+    var d = skyJulian(noon.getTime()) - SKY_J2000;
+    var n = Math.round(d - 0.0009 - lw / (2 * Math.PI));
+    var ds = 0.0009 + lw / (2 * Math.PI) + n;
+    var M = SKY_RAD * (357.5291 + 0.98560028 * ds);
+    var C = SKY_RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    var L = M + C + SKY_RAD * 102.9372 + Math.PI;
+    var dec = Math.asin(Math.sin(SKY_RAD * 23.4397) * Math.sin(L));
+    var jNoon = SKY_J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    var cosW = (Math.sin(SKY_RAD * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+    if (!(cosW >= -1 && cosW <= 1)) return null;
+    var a = 0.0009 + (Math.acos(cosW) + lw) / (2 * Math.PI) + n;
+    var jSet = SKY_J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    var toMs = function (j) { return (j + 0.5 - SKY_J1970) * SKY_DAY_MS; };
+    return { rise: toMs(jNoon - (jSet - jNoon)), set: toMs(jSet) };
+  }
+  // Moon phase: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.
+  // Mean synodic month from the 2000-01-06 new moon; within about half a day.
+  var MOON_NAMES = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
+    'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
+  function moonPhase(when) {
+    var cycles = (skyJulian(+when) - 2451550.26) / 29.530588853;
+    var phase = cycles - Math.floor(cycles);
+    return {
+      phase: phase,
+      lit: Math.round((1 - Math.cos(2 * Math.PI * phase)) / 2 * 100),
+      name: MOON_NAMES[Math.round(phase * 8) % 8],
+    };
+  }
+  function skyIsNight(when) {
+    if (!skyLocation) return null;
+    var times = sunTimes(when, skyLocation.lat, skyLocation.lon);
+    if (!times) {
+      // Polar day or night: summer in that hemisphere means the sun stays up.
+      var month = new Date(when).getMonth();
+      var northSummer = month >= 3 && month <= 8;
+      return (skyLocation.lat >= 0) !== northSummer;
+    }
+    return when < times.rise || when >= times.set;
+  }
+  function setSkyLocation(lat, lon) {
+    lat = +lat; lon = +lon;
+    if (!isFinite(lat) || !isFinite(lon)) return;
+    if (skyLocation && skyLocation.lat === lat && skyLocation.lon === lon) return;
+    skyLocation = { lat: lat, lon: lon };
+    writeLS(SKY_LOC_KEY, lat + ',' + lon);
+    if (themePreference() === 'sun') syncTheme();
+  }
+  window.__avianSky = {
+    sunTimes: sunTimes,
+    moonPhase: moonPhase,
+    isNight: skyIsNight,
+    setLocation: setSkyLocation,
+    location: function () { return skyLocation; },
+  };
+
   var THEME_KEY = 'bird:theme:v2';
   var LEGACY_THEME_KEY = 'bird:theme';
   var THEME_QUERY = '(prefers-color-scheme: dark)';
@@ -960,7 +1051,7 @@
   function themePreference() {
     if (sessionThemePreference) return sessionThemePreference;
     var pref = readLS(THEME_KEY, '');
-    if (pref === 'auto' || pref === 'light' || pref === 'dark') return pref;
+    if (pref === 'auto' || pref === 'light' || pref === 'dark' || pref === 'sun') return pref;
     var legacy = readLS(LEGACY_THEME_KEY, '');
     return (legacy === 'light' || legacy === 'dark') ? legacy : 'auto';
   }
@@ -972,7 +1063,17 @@
     }
   }
   function resolveTheme(pref) {
-    return pref === 'light' || pref === 'dark' ? pref : systemTheme();
+    if (pref === 'light' || pref === 'dark') return pref;
+    if (pref === 'sun') {
+      // Dark from sunset to sunrise; until the location is known, follow the
+      // system. index.html reuses the last answer before first paint.
+      var night = skyIsNight(Date.now());
+      if (night !== null) {
+        writeLS('avian:theme:sun', night ? 'dark' : 'light');
+        return night ? 'dark' : 'light';
+      }
+    }
+    return systemTheme();
   }
   function refreshThemePaint() {
     document.querySelectorAll('.rec-spectro canvas, .bird-card .spectro-wrap canvas').forEach(function (canvas) {
@@ -989,7 +1090,14 @@
   }
   function syncTheme() {
     var pref = themePreference();
-    document.documentElement.setAttribute('data-theme', resolveTheme(pref));
+    var resolvedTheme = resolveTheme(pref);
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    // Browser/app chrome colour (Android, desktop installs, newer iOS)
+    // follows the chosen theme, not just the system setting.
+    [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
+      meta.removeAttribute('media');
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#17181c' : '#fcfcfb');
+    });
     document.querySelectorAll('[data-theme-seg]').forEach(function (seg) {
       seg.querySelectorAll('button[data-theme]').forEach(function (button) {
         button.setAttribute('aria-current', button.getAttribute('data-theme') === pref ? 'true' : 'false');
@@ -999,7 +1107,7 @@
     refreshThemePaint();
   }
   function applyTheme(pref) {
-    var next = (pref === 'light' || pref === 'dark') ? pref : 'auto';
+    var next = (pref === 'light' || pref === 'dark' || pref === 'sun') ? pref : 'auto';
     sessionThemePreference = next;
     writeLS(THEME_KEY, next);
     syncTheme();
@@ -1017,6 +1125,15 @@
     if (themeMedia.addEventListener) themeMedia.addEventListener('change', onSystemThemeChange);
     else if (themeMedia.addListener) themeMedia.addListener(onSystemThemeChange);
   }
+  // Sunrise/sunset mode: check once a minute, and when the page comes back
+  // into view, so the wall display flips within a minute of sunrise or sunset.
+  // Only a real change of theme repaints anything.
+  function syncSunTheme() {
+    if (themePreference() !== 'sun') return;
+    if (document.documentElement.getAttribute('data-theme') !== resolveTheme('sun')) syncTheme();
+  }
+  setInterval(syncSunTheme, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncSunTheme(); });
   window.addEventListener('storage', function (ev) {
     if (ev.key === THEME_KEY || ev.key === LEGACY_THEME_KEY || ev.key === null) {
       sessionThemePreference = null;
@@ -1545,7 +1662,9 @@
       ellipseAspectBias: 2.1,
     };
   }
-  var GRID_STRIDE = 4; // viewport px per occupancy cell; smaller = slower
+  // iPad: a 4px occupancy grid is too slow for older iPad Safari and can hold
+  // the main thread before the collage paints. Touch devices use 8px.
+  var GRID_STRIDE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 8 : 4; // viewport px per occupancy cell; smaller = slower
   var COLLAGE_PAD = 3; // breathing room (grid cells) around each bird;
   // eased on narrow screens where birds are smaller.
   // The lettering is thin ink and already carries LABEL_GAP of its own, so it
@@ -3105,6 +3224,16 @@
     return placed;
   }
 
+  // Tell the weather badge (thermopro.js) the birds moved, so a floating
+  // badge can step out of their way. iOS 12 needs createEvent.
+  function notifyWindow(name) {
+    var event;
+    try { event = new Event(name); } catch (e) {
+      event = document.createEvent('Event');
+      event.initEvent(name, false, false);
+    }
+    window.dispatchEvent(event);
+  }
   function finishFrameRender(items, count) {
     if (!DATA || !DATA.recent || DATA.recent.species !== items || !DATA.recent.frame_capture_id) return;
     collage.setAttribute('data-frame-count', count);
@@ -3131,7 +3260,7 @@
       // the status line beneath it. The frame (shoot.py) overrides the .empty
       // text for the e-ink panel; the nest illustration is shared by both.
       collage.innerHTML = '<div class="empty-nest">' +
-        '<img class="nest-img" src="nest.webp" alt="an empty nest" decoding="async">' +
+        '<img class="nest-img" src="' + NEST_SRC + '" alt="an empty nest" decoding="async">' +
         '<p class="empty window-empty">' + EMPTY_WINDOW_COPY + '</p></div>';
       // Bloom the nest in on the same cues as the collage (first load, window
       // change, view switch); a silent poll/resize renders without animate. The
@@ -3303,11 +3432,18 @@
         : windowLabel(currentHours, DATA.recent);
       btn.title = (s.com || s.sci) + ' - ' + fmtN(titleN) + ' ' +
         (titleN === 1 ? 'call' : 'calls') + ' ' + titlePeriod;
+      var firstHeard = isFirstHeard(s.sci);
+      if (firstHeard) {
+        btn.className += ' is-first';
+        btn.title += ' - first time heard here';
+      }
       btn.style.left = r.x + 'px';
       btn.style.top = r.y + 'px';
       btn.style.width = r.fullW + 'px';
       btn.style.height = r.fullH + 'px';
-      btn.innerHTML = '<img loading="lazy" decoding="async" src="' + img + '" alt="' + escHtml(s.com) + '">';
+      // iPad: Safari can treat these absolutely-positioned tiles inside the
+      // overflow-hidden stage as offscreen and never load lazy images.
+      btn.innerHTML = '<img loading="eager" decoding="async" src="' + img + '" alt="' + escHtml(s.com) + '">';
       var freshImg = btn.firstChild;
       var keptImg = freshImg && reusableImgs[freshImg.getAttribute('src')];
       if (keptImg) {
@@ -3315,6 +3451,8 @@
         keptImg.alt = freshImg.alt;
         btn.replaceChild(keptImg, freshImg);
       }
+      // New to the life list: a small "first heard" pill over the bird.
+      if (firstHeard) btn.insertAdjacentHTML('beforeend', '<span class="gtile-first" aria-hidden="true">\u2605 first heard</span>');
       if (r.labelRows) {
         addLabelInk();
         // One baseline per line of the name, each riding the line the planner
@@ -3363,6 +3501,7 @@
     // Stash the placed tiles so the alpha-mask hit-tester (below) can
     // resolve which silhouette the cursor is actually over.
     collagePlaced = placed.filter(function (t) { return t.x > -1000; });
+    notifyWindow('avian:collage-rendered');
 
     // Bloom the birds in from the centre outward, but only when asked
     // (first load, window change, view switch) - never on the silent 30s
@@ -3513,8 +3652,7 @@
     }
     return null;
   }
-  collage.addEventListener('mousemove', function (ev) {
-    var hit = maskHitTest(ev.clientX, ev.clientY);
+  function setCollageHover(hit) {
     if (hit === collageHovered) return;
     if (collageHovered && collageHovered.el) collageHovered.el.classList.remove('is-hover');
     collageHovered = hit;
@@ -3540,6 +3678,9 @@
         tip.setAttribute('aria-hidden', 'true');
       }
     }
+  }
+  collage.addEventListener('mousemove', function (ev) {
+    setCollageHover(maskHitTest(ev.clientX, ev.clientY));
   });
   collage.addEventListener('mouseleave', function () {
     if (collageHovered && collageHovered.el) collageHovered.el.classList.remove('is-hover');
@@ -3547,11 +3688,45 @@
     var tip = document.getElementById('collageTip');
     if (tip) tip.setAttribute('aria-hidden', 'true');
   });
-  collage.addEventListener('click', function (ev) {
-    var hit = maskHitTest(ev.clientX, ev.clientY);
+  // iPad: tapping a bird first highlights it and shows its name pill, like
+  // a mouse hover; a second tap on the same bird within 360ms opens it. The
+  // highlight clears after 60 seconds or when the empty canvas is tapped.
+  var collageTouchTimer = null;
+  var collageLastTouch = null;
+  var collageTouchSuppressUntil = 0;
+  function clearCollageTouch() {
+    clearTimeout(collageTouchTimer);
+    collageTouchTimer = null;
+    collageLastTouch = null;
+    setCollageHover(null);
+  }
+  function openCollageBird(hit) {
     if (!hit) return;
     location.hash = '#sci=' + encodeURIComponent(hit.data.sci);
     go(2);
+  }
+  collage.addEventListener('click', function (ev) {
+    if (Date.now() < collageTouchSuppressUntil) return;
+    openCollageBird(maskHitTest(ev.clientX, ev.clientY));
+  });
+  collage.addEventListener('touchend', function (ev) {
+    if (!ev.changedTouches || ev.changedTouches.length !== 1) return;
+    var touch = ev.changedTouches[0];
+    var hit = maskHitTest(touch.clientX, touch.clientY);
+    if (!hit) { clearCollageTouch(); return; }
+    // Stop the synthetic click so one tap does not open the bird.
+    ev.preventDefault();
+    var now = Date.now();
+    collageTouchSuppressUntil = now + 500;
+    if (collageLastTouch && collageLastTouch.hit === hit && now - collageLastTouch.time < 360) {
+      clearCollageTouch();
+      openCollageBird(hit);
+      return;
+    }
+    collageLastTouch = { hit: hit, time: now };
+    setCollageHover(hit);
+    clearTimeout(collageTouchTimer);
+    collageTouchTimer = setTimeout(clearCollageTouch, 60000);
   });
 
   // Debug hook - call __layout({ slugs, weights, n }) from devtools to
@@ -3659,6 +3834,23 @@
 
   // Map sci -> all-time detection count, populated from lifelist for atlas.
   var speciesTotals = {};
+  // Map sci -> first-ever detection ("YYYY-MM-DD HH:MM:SS", station time),
+  // also from lifelist; the collage highlights birds heard for the first time.
+  var speciesFirstSeen = {};
+  var FIRST_HEARD_MS = 24 * 3600 * 1000;
+
+  // Station timestamps are local time. Parse the parts by hand: iOS 12 Safari
+  // reads "YYYY-MM-DDTHH:MM:SS" as UTC, which would shift the 24 h window.
+  function parseStationStamp(text) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(text || '');
+    if (!m) return NaN;
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+  }
+  // A species first heard within the last day, ever (new to the life list).
+  function isFirstHeard(sci) {
+    var t = parseStationStamp(speciesFirstSeen[sci]);
+    return !isNaN(t) && Date.now() - t < FIRST_HEARD_MS;
+  }
 
   function fetchJson(url) {
     return fetch(url, { cache: 'no-store' })
@@ -3704,7 +3896,11 @@
     (ts.by_hour || []).forEach(function (r) { byHour[+r.hour] = +r.detections; });
     STATS.byHour = byHour;
     speciesTotals = {};
-    (ll.species || []).forEach(function (s) { speciesTotals[s.sci] = +s.n; });
+    speciesFirstSeen = {};
+    (ll.species || []).forEach(function (s) {
+      speciesTotals[s.sci] = +s.n;
+      if (s.first_seen) speciesFirstSeen[s.sci] = s.first_seen;
+    });
   }
 
   // Editorial detection timeline. One evenly-spaced column per species,
@@ -5800,7 +5996,7 @@
       var needsArt = tablesReady && !DIMS[slugify(s.sci)];
       if (classic) {
         var common = s.com || s.sci;
-        var imageSrc = needsArt ? './nest-eggs.webp' : sketchSrc;
+        var imageSrc = needsArt ? NEST_EGGS_SRC : sketchSrc;
         var birdWiki = wikiUrl(s.sci);
         var birdEbird = ebirdUrl(s.sci);
         return ''
@@ -5843,7 +6039,7 @@
       // in the postcard's pose-control slot, where its cost and resulting state
       // change have enough context; no badge competes with the family artwork.
       var inner = window.STAMPS
-        ? window.STAMPS.markup(bird, needsArt ? './nest-eggs.webp' : sketchSrc)
+        ? window.STAMPS.markup(bird, needsArt ? NEST_EGGS_SRC : sketchSrc)
         : '';
       return ''
         + '<article class="bird-card stamp-card' + (needsArt ? ' needs-art' : '') + '"'
@@ -6113,6 +6309,51 @@
       refreshStatsContext(true);
     });
   });
+
+  // ---- iPad: keep a quiet 1H window from showing an empty nest ----
+  // When 1H has had no birds for 30 seconds, switch to 12H. Keep checking
+  // the last hour and return to 1H as soon as a bird is heard. Choosing any
+  // window by hand ends this. The saved window stays 1H, so a reload starts
+  // from the window that was chosen.
+  var oneHourAuto = false;
+  var oneHourEmptySince = 0;
+  var autoWindowClick = false;
+  winBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (autoWindowClick) return;
+      oneHourAuto = false;
+      oneHourEmptySince = 0;
+    });
+  });
+  function autoSelectWindow(hours) {
+    var btn = winBtns.filter(function (b) { return +b.dataset.h === hours; })[0];
+    if (!btn) return;
+    autoWindowClick = true;
+    try { btn.click(); } finally { autoWindowClick = false; }
+    writeLS('bird:window', '1');
+  }
+  function checkOneHourWindow() {
+    if (document.hidden || educatorScopeId()) return;
+    if (!oneHourAuto) {
+      var species = currentHours === 1 && DATA.recent && DATA.recent.species;
+      if (!species || species.length) { oneHourEmptySince = 0; return; }
+      if (!oneHourEmptySince) { oneHourEmptySince = Date.now(); return; }
+      if (Date.now() - oneHourEmptySince < 30000) return;
+      oneHourEmptySince = 0;
+      oneHourAuto = true;
+      autoSelectWindow(12);
+      return;
+    }
+    if (currentHours !== 12) { oneHourAuto = false; return; }
+    scopedFetchJson('recent', { hours: 1 }, educatorScopeRequest()).then(function (j) {
+      if (!oneHourAuto || currentHours !== 12) return;
+      if (j && j.species && j.species.length) {
+        oneHourAuto = false;
+        autoSelectWindow(1);
+      }
+    }).catch(function () { });
+  }
+  setInterval(checkOneHourWindow, 10000);
 
   // ---- Realtime polling ----
   // Live station data keeps its full 30-second refresh. Saved capabilities use
@@ -6706,7 +6947,7 @@
     if (installationRecovery) {
       lockHint.textContent = 'Admin installation is incomplete or unsafe. Over SSH, run the verified setup in ';
       var link = document.createElement('a');
-      link.href = 'https://github.com/Twarner491/AvianVisitors#updating-an-existing-station';
+      link.href = 'https://github.com/white111/AvianVisitors_Weather#updating-an-existing-station';
       link.textContent = 'the installation recovery instructions';
       lockHint.appendChild(link);
       return;
@@ -7803,7 +8044,8 @@
     var icons = {
       auto: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.5"/><path d="M5.25 13.5h5.5M8 11v2.5"/></svg>',
       light: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"/></svg>',
-      dark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 10.6A5.5 5.5 0 0 1 5.4 3.8a5.5 5.5 0 1 0 6.8 6.8Z"/></svg>'
+      dark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 10.6A5.5 5.5 0 0 1 5.4 3.8a5.5 5.5 0 1 0 6.8 6.8Z"/></svg>',
+      sun: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 11.5h13M4.5 11.5a3.5 3.5 0 0 1 7 0M8 4.25v1.25M3.2 6.7l.9.9M12.8 6.7l-.9.9M4.5 14h7"/></svg>'
     };
     var btn = function (v, label, tip) {
       var id = 'theme' + v.charAt(0).toUpperCase() + v.slice(1) + 'Tip';
@@ -7814,7 +8056,8 @@
       + '<div class="menu-row">'
       + '  <div><span class="label">Theme</span></div>'
       + '  <div class="seg settings-theme-seg" data-theme-seg role="group" aria-label="Theme"><i class="seg-pill" aria-hidden="true"></i>'
-      + btn('auto', 'Follow system theme', 'follow system') + btn('light', 'Use light theme', 'light') + btn('dark', 'Use dark theme', 'dark') + '</div>'
+      + btn('auto', 'Follow system theme', 'follow system') + btn('light', 'Use light theme', 'light') + btn('dark', 'Use dark theme', 'dark')
+      + btn('sun', 'Light by day, dark after sunset', skyLocation ? 'sunrise / sunset' : 'sunrise / sunset (set a location)') + '</div>'
       + '</div>';
   }
   // Client-side collage-label switch. It applies instantly and remains a
@@ -7844,6 +8087,27 @@
       } else {
         labelFontReady = true; renderCollageFromData();
       }
+    });
+  }
+  // Client-side: let the weather badge float in the open space between the
+  // birds instead of sitting in the corner. Read by thermopro.js.
+  function weatherFloatRow() {
+    var on = readLS('avian:weather:float', 'off') === 'on';
+    return ''
+      + '<div class="menu-row">'
+      + '  <div><span class="label">Float weather</span><span class="hint">move the weather badge into open space between the birds</span></div>'
+      + '  <button type="button" class="switch" role="switch" aria-label="Float the weather badge between the birds"'
+      + '    aria-checked="' + (on ? 'true' : 'false') + '" data-weather-float></button>'
+      + '</div>';
+  }
+  function wireWeatherFloat(scope) {
+    var sw = scope.querySelector('[data-weather-float]');
+    if (!sw) return;
+    sw.addEventListener('click', function () {
+      var on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+      writeLS('avian:weather:float', on ? 'on' : 'off');
+      notifyWindow('avian:weather-float-changed');
     });
   }
   function atlasAlwaysAllRow() {
@@ -7917,6 +8181,375 @@
           + '  <p class="lan-auth-status" data-password-change-status role="status" aria-live="polite" aria-atomic="true"></p>'
         : '')
       + '</div>';
+  }
+
+  // Local forecast: city or ZIP lookup, units and on/off for the collage
+  // weather badge. Saved through forecast.php, separate from birdnet.conf,
+  // so changing it never restarts the BirdNET services.
+  function forecastRow(state) {
+    state = state || {};
+    var place = state.place && state.place.label ? state.place.label : '';
+    var units = state.units === 'C' ? 'C' : 'F';
+    var available = state.ok !== false && state.storage_ok !== false;
+    var details = 'Shows today and the next few days on the collage. Search for a city'
+      + ' (for example San Jose, CA) or a ZIP code. Forecasts come from Open-Meteo;'
+      + ' only the place you choose is sent, and it refreshes every 30 minutes.';
+    var note = available ? '' : (state.hint || 'forecast settings are unavailable on this station');
+    return ''
+      + '<div class="forecast-control" data-forecast-control>'
+      + '  <div class="menu-row">'
+      + '    <div class="access-copy"><span class="label">Local forecast</span>'
+      + settingsInfoMarkup('forecastTip', 'About the local forecast', details)
+      + '      <span class="hint forecast-place" data-forecast-place>' + adminEsc(place || 'no place set') + '</span>'
+      + '    </div>'
+      + '    <button type="button" class="switch" role="switch" data-forecast-toggle'
+      + '      aria-label="Show the local forecast on the collage"'
+      + '      aria-checked="' + (state.enabled ? 'true' : 'false') + '"' + (available && place ? '' : ' disabled') + '></button>'
+      + '  </div>'
+      + '  <form class="menu-row forecast-search" data-forecast-form novalidate>'
+      + '    <input type="text" class="settings-text" data-forecast-query aria-label="City or ZIP code"'
+      + '      placeholder="city or ZIP code" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false"'
+      + '      value="' + adminAttr(state.query || '') + '"' + (available ? '' : ' disabled') + '>'
+      + '    <button type="submit" class="chip forecast-set" data-forecast-set' + (available ? '' : ' disabled') + '>set</button>'
+      + '  </form>'
+      + '  <div class="forecast-matches" data-forecast-matches hidden></div>'
+      + '  <div class="menu-row">'
+      + '    <div><span class="label">Forecast units</span></div>'
+      + '    <div class="seg" data-forecast-units><i class="seg-pill" aria-hidden="true"></i>'
+      + '      <button type="button" data-v="F" aria-current="' + (units === 'F' ? 'true' : 'false') + '"' + (available ? '' : ' disabled') + '>&deg;F</button>'
+      + '      <button type="button" data-v="C" aria-current="' + (units === 'C' ? 'true' : 'false') + '"' + (available ? '' : ' disabled') + '>&deg;C</button>'
+      + '    </div>'
+      + '  </div>'
+      + '  <p class="forecast-status' + (available ? '' : ' err') + '" data-forecast-status role="status" aria-live="polite">' + adminEsc(note) + '</p>'
+      + '</div>';
+  }
+
+  function wireForecastControl(scope, initialState) {
+    var root = scope.querySelector('[data-forecast-control]');
+    if (!root) return;
+    var toggle = root.querySelector('[data-forecast-toggle]');
+    var form = root.querySelector('[data-forecast-form]');
+    var input = root.querySelector('[data-forecast-query]');
+    var setButton = root.querySelector('[data-forecast-set]');
+    var matchesEl = root.querySelector('[data-forecast-matches]');
+    var placeEl = root.querySelector('[data-forecast-place]');
+    var statusEl = root.querySelector('[data-forecast-status]');
+    var unitsSeg = root.querySelector('[data-forecast-units]');
+    var state = initialState || {};
+    var busy = false;
+
+    function setStatus(text, isError) {
+      statusEl.textContent = text || '';
+      statusEl.classList.toggle('err', !!isError);
+    }
+    function notifyBadge() {
+      var event;
+      try { event = new Event('avian:forecast-changed'); } catch (e) {
+        event = document.createEvent('Event');
+        event.initEvent('avian:forecast-changed', false, false);
+      }
+      window.dispatchEvent(event);
+    }
+    function apply(next) {
+      state = next;
+      var place = next.place && next.place.label ? next.place.label : '';
+      placeEl.textContent = place || 'no place set';
+      toggle.setAttribute('aria-checked', next.enabled ? 'true' : 'false');
+      toggle.disabled = !place;
+      unitsSeg.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-current', b.dataset.v === (next.units === 'C' ? 'C' : 'F') ? 'true' : 'false');
+      });
+      syncPill(unitsSeg);
+      if (document.activeElement !== input) input.value = next.query || '';
+    }
+    function setBusy(on) {
+      busy = on;
+      setButton.disabled = on;
+      root.setAttribute('aria-busy', on ? 'true' : 'false');
+    }
+    function post(body) {
+      if (busy) return Promise.resolve(null);
+      setBusy(true);
+      return adminFetch('./avian/api/forecast.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Avian-Action': '1' },
+        body: JSON.stringify(body),
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (result) {
+          if (!response.ok || !result.ok) {
+            throw new Error(result.hint ? result.error + ' - ' + result.hint : (result.error || 'could not save the forecast'));
+          }
+          return result;
+        });
+      }).then(function (result) {
+        apply(result);
+        notifyBadge();
+        return result;
+      }).catch(function (error) {
+        if (!adminAuthCancelled(error)) setStatus(error && error.message ? error.message : 'could not save the forecast', true);
+        return null;
+      }).then(function (result) {
+        setBusy(false);
+        return result;
+      });
+    }
+    function clearMatches() {
+      matchesEl.innerHTML = '';
+      matchesEl.hidden = true;
+    }
+    function showMatches(list) {
+      clearMatches();
+      if (!list || list.length < 2) return;
+      var label = document.createElement('span');
+      label.className = 'hint';
+      label.textContent = 'not this one? pick:';
+      matchesEl.appendChild(label);
+      list.slice(1).forEach(function (match) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.textContent = match.label;
+        button.addEventListener('click', function () {
+          setStatus('switching to ' + match.label + '...');
+          post({ action: 'pick', label: match.label, lat: match.lat, lon: match.lon }).then(function (result) {
+            if (!result) return;
+            clearMatches();
+            setStatus('forecast set for ' + match.label);
+          });
+        });
+        matchesEl.appendChild(button);
+      });
+      matchesEl.hidden = false;
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var query = input.value.trim();
+      if (!query) { setStatus('enter a city or ZIP code', true); input.focus(); return; }
+      setStatus('looking up ' + query + '...');
+      clearMatches();
+      post({ action: 'set', query: query }).then(function (result) {
+        if (!result) return;
+        setStatus('forecast set for ' + result.place.label);
+        showMatches(result.matches);
+        input.blur();
+      });
+    });
+    toggle.addEventListener('click', function () {
+      var on = toggle.getAttribute('aria-checked') !== 'true';
+      post({ action: 'enabled', enabled: on }).then(function (result) {
+        if (result) setStatus(on ? 'forecast shown on the collage' : 'forecast hidden');
+      });
+    });
+    unitsSeg.querySelectorAll('button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (button.getAttribute('aria-current') === 'true') return;
+        var units = button.dataset.v === 'C' ? 'C' : 'F';
+        post({ action: 'units', units: units }).then(function (result) {
+          if (result) setStatus('forecast in °' + units);
+        });
+      });
+    });
+  }
+
+  // Weather sensors: every sensor the 433 MHz receiver has heard (or that
+  // already has a saved name), with a display name and a show switch for
+  // the collage badge. Saved through thermopro.php.
+  function sensorAgeText(sensor) {
+    if (!sensor.heard || typeof sensor.age_s !== 'number') return 'not heard since the receiver restarted';
+    if (sensor.age_s < 90) return 'just now';
+    if (sensor.age_s < 3600) return Math.round(sensor.age_s / 60) + ' min ago';
+    return Math.round(sensor.age_s / 3600) + ' h ago';
+  }
+  function sensorReadingText(sensor, units) {
+    var parts = [];
+    if (typeof sensor.temp_c === 'number') {
+      var temp = units === 'C' ? sensor.temp_c : sensor.temp_c * 9 / 5 + 32;
+      parts.push(Math.round(temp) + '\u00b0' + units + (typeof sensor.humidity === 'number' ? ' ' + sensor.humidity + '%' : ''));
+    }
+    var wind = typeof sensor.wind_avg_kmh === 'number' ? sensor.wind_avg_kmh
+      : (typeof sensor.wind_max_kmh === 'number' ? sensor.wind_max_kmh : null);
+    if (wind !== null) {
+      var speed = units === 'C' ? Math.round(wind) + ' km/h' : Math.round(wind * 0.621371) + ' mph';
+      var from = typeof sensor.wind_dir_deg === 'number' ? ' from ' + sensor.wind_dir_deg + '\u00b0' : '';
+      parts.push('wind ' + speed + from);
+    }
+    if (typeof sensor.rain_today_mm === 'number') {
+      parts.push('rain today ' + (units === 'C' ? sensor.rain_today_mm.toFixed(1) + ' mm'
+        : (sensor.rain_today_mm / 25.4).toFixed(2) + ' in'));
+    }
+    return parts.join(', ');
+  }
+  function sensorChannelText(sensor) {
+    // La Crosse IT+ sensors have no channel switch, only an id.
+    return sensor.model + (sensor.source === 'lacrosse' ? ' · id ' : ' · channel ') + sensor.channel;
+  }
+  function sensorRowMarkup(sensor, units, available) {
+    var reading = sensorReadingText(sensor, units);
+    var meta = sensorChannelText(sensor) + (reading ? ' · ' + reading : '') + ' · ' + sensorAgeText(sensor);
+    return ''
+      + '<div class="menu-row sensor-row' + (sensor.heard ? '' : ' sensor-quiet') + '" data-sensor-key="' + adminAttr(sensor.key) + '">'
+      + '  <div class="sensor-copy">'
+      + '    <input type="text" class="settings-text sensor-name" data-sensor-name maxlength="24"'
+      + '      autocomplete="off" spellcheck="false" autocapitalize="words"'
+      + '      aria-label="' + adminAttr('Name for ' + sensorChannelText(sensor)) + '"'
+      + '      placeholder="' + adminAttr(sensor.default_label) + '" value="' + adminAttr(sensor.name || '') + '"'
+      + (available ? '' : ' disabled') + '>'
+      + '    <span class="hint sensor-meta">' + adminEsc(meta) + '</span>'
+      + '  </div>'
+      + '  <button type="button" class="switch" role="switch" data-sensor-show'
+      + '    aria-label="' + adminAttr('Show ' + (sensor.name || sensor.default_label) + ' on the collage') + '"'
+      + '    aria-checked="' + (sensor.hidden ? 'false' : 'true') + '"' + (available ? '' : ' disabled') + '></button>'
+      + '</div>';
+  }
+  function sensorListMarkup(state, units) {
+    var list = (state && state.sensors) || [];
+    var available = state && state.ok !== false && state.storage_ok !== false;
+    if (!list.length) {
+      return '<p class="sensors-empty hint">'
+        + (state && state.receiver === false
+          ? 'The 433 MHz receiver has not written any readings yet. Run avian/thermopro/install.sh on the Pi, then sensors appear here as they transmit.'
+          : 'No sensors heard yet. ThermoPro sensors send about every 50 seconds, AcuRite towers about every 16, La Crosse IT+ about every 4.')
+        + '</p>';
+    }
+    return list.map(function (sensor) { return sensorRowMarkup(sensor, units, available); }).join('');
+  }
+  function sensorsRow(state, units) {
+    state = state || {};
+    var available = state.ok !== false && state.storage_ok !== false;
+    var count = (state.sensors || []).filter(function (s) { return s.heard; }).length;
+    var details = 'Sensors heard by the receivers on the Pi: ThermoPro TX-2 (channels 1-3) and AcuRite 592TXR'
+      + ' towers (channels A-C) on the 433 MHz RXB6, and La Crosse IT+ TX29/TX35 sensors on an RTL-SDR'
+      + ' dongle at 915 MHz. New ones appear here on their own. Give each a name for the collage badge,'
+      + ' or switch one off to hide it. Leave a name blank to use the default.';
+    var note = available ? '' : (state.hint || 'sensor settings are unavailable on this station');
+    return ''
+      + '<div class="sensors-control" data-sensors-control>'
+      + '  <div class="menu-row">'
+      + '    <div class="access-copy"><span class="label">Weather sensors</span>'
+      + settingsInfoMarkup('sensorsTip', 'About weather sensors', details)
+      + '      <span class="hint" data-sensors-count>' + (count === 1 ? '1 sensor heard' : count + ' sensors heard') + '</span>'
+      + '    </div>'
+      + '    <button type="button" class="chip" data-sensors-refresh>refresh</button>'
+      + '  </div>'
+      + '  <div class="sensors-list" data-sensors-list>' + sensorListMarkup(state, units) + '</div>'
+      + '  <p class="sensors-status' + (available ? '' : ' err') + '" data-sensors-status role="status" aria-live="polite">' + adminEsc(note) + '</p>'
+      + '</div>';
+  }
+
+  function wireSensorsControl(scope, initialState, unitsFor) {
+    var root = scope.querySelector('[data-sensors-control]');
+    if (!root) return;
+    var listEl = root.querySelector('[data-sensors-list]');
+    var countEl = root.querySelector('[data-sensors-count]');
+    var statusEl = root.querySelector('[data-sensors-status]');
+    var refreshButton = root.querySelector('[data-sensors-refresh]');
+    var state = initialState || {};
+    var timers = {};
+
+    function setStatus(text, isError) {
+      statusEl.textContent = text || '';
+      statusEl.classList.toggle('err', !!isError);
+    }
+    function notifyBadge() {
+      var event;
+      try { event = new Event('avian:sensors-changed'); } catch (e) {
+        event = document.createEvent('Event');
+        event.initEvent('avian:sensors-changed', false, false);
+      }
+      window.dispatchEvent(event);
+    }
+    function render(next) {
+      state = next;
+      // Keep whatever is being typed: rebuild only rows that are not focused.
+      var focused = document.activeElement && listEl.contains(document.activeElement)
+        ? document.activeElement.closest('[data-sensor-key]') : null;
+      if (focused) return;
+      listEl.innerHTML = sensorListMarkup(next, unitsFor());
+      var count = (next.sensors || []).filter(function (s) { return s.heard; }).length;
+      countEl.textContent = count === 1 ? '1 sensor heard' : count + ' sensors heard';
+    }
+    function request(options) {
+      return adminFetch('./avian/api/thermopro.php' + (options ? '' : '?action=config'), options || {
+        credentials: 'same-origin', cache: 'no-store',
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (result) {
+          if (!response.ok || !result.ok) {
+            throw new Error(result.hint ? result.error + ' - ' + result.hint : (result.error || 'could not save the sensor'));
+          }
+          return result;
+        });
+      });
+    }
+    function post(body, doneText) {
+      return request({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Avian-Action': '1' },
+        body: JSON.stringify(body),
+      }).then(function (result) {
+        render(result);
+        notifyBadge();
+        setStatus(doneText);
+        return result;
+      }).catch(function (error) {
+        if (!adminAuthCancelled(error)) setStatus(error && error.message ? error.message : 'could not save the sensor', true);
+        return null;
+      });
+    }
+    function saveName(input) {
+      var row = input.closest('[data-sensor-key]');
+      if (!row) return;
+      var key = row.getAttribute('data-sensor-key');
+      clearTimeout(timers[key]);
+      var name = input.value.trim();
+      if (input.getAttribute('data-saved') === name) return;
+      input.setAttribute('data-saved', name);
+      post({ action: 'name', key: key, name: name },
+        name ? 'saved "' + name + '"' : 'name cleared, using ' + input.placeholder);
+    }
+
+    listEl.querySelectorAll('[data-sensor-name]').forEach(function (input) {
+      input.setAttribute('data-saved', input.value.trim());
+    });
+    listEl.addEventListener('focusin', function (ev) {
+      var input = ev.target.closest('[data-sensor-name]');
+      if (input && !input.hasAttribute('data-saved')) input.setAttribute('data-saved', input.value.trim());
+    });
+    listEl.addEventListener('input', function (ev) {
+      var input = ev.target.closest('[data-sensor-name]');
+      if (!input) return;
+      var key = input.closest('[data-sensor-key]').getAttribute('data-sensor-key');
+      clearTimeout(timers[key]);
+      timers[key] = setTimeout(function () { saveName(input); }, 1200);
+    });
+    listEl.addEventListener('change', function (ev) {
+      var input = ev.target.closest('[data-sensor-name]');
+      if (input) saveName(input);
+    });
+    listEl.addEventListener('keydown', function (ev) {
+      var input = ev.target.closest('[data-sensor-name]');
+      if (input && ev.key === 'Enter') { ev.preventDefault(); input.blur(); saveName(input); }
+    });
+    listEl.addEventListener('click', function (ev) {
+      var toggle = ev.target.closest('[data-sensor-show]');
+      if (!toggle || toggle.disabled) return;
+      var row = toggle.closest('[data-sensor-key]');
+      var show = toggle.getAttribute('aria-checked') !== 'true';
+      toggle.setAttribute('aria-checked', show ? 'true' : 'false');
+      post({ action: 'hide', key: row.getAttribute('data-sensor-key'), hidden: !show },
+        show ? 'shown on the collage' : 'hidden from the collage').then(function (result) {
+        if (!result) toggle.setAttribute('aria-checked', show ? 'false' : 'true');
+      });
+    });
+    refreshButton.addEventListener('click', function () {
+      setStatus('checking...');
+      request(null).then(function (result) {
+        render(result);
+        setStatus('');
+      }).catch(function (error) {
+        if (!adminAuthCancelled(error)) setStatus(error && error.message ? error.message : 'could not load sensors', true);
+      });
+    });
   }
 
   function birdweatherRow(state) {
@@ -8686,7 +9319,7 @@
   }
   function wireSettingsControls(scope) {
     scope = scope || document;
-    scope.querySelectorAll('.switch:not([data-labels-switch]):not([data-atlas-always-all]):not([data-atlas-classic]):not([data-lan-auth]):not([data-birdweather-toggle]):not([data-birdweather-audio]):not([data-archive-toggle])').forEach(function (sw) {
+    scope.querySelectorAll('.switch:not([data-labels-switch]):not([data-atlas-always-all]):not([data-atlas-classic]):not([data-lan-auth]):not([data-birdweather-toggle]):not([data-birdweather-audio]):not([data-archive-toggle]):not([data-forecast-toggle]):not([data-sensor-show]):not([data-weather-float])').forEach(function (sw) {
       sw.addEventListener('click', function () {
         var on = sw.getAttribute('aria-checked') !== 'true';
         sw.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -8706,7 +9339,7 @@
       // the analyzer, and a drag fires input a hundred times.
       sl.addEventListener('change', function () { queueSave(300); });
     });
-    scope.querySelectorAll('.seg:not([data-theme-seg]):not([data-birdweather-privacy])').forEach(function (seg) {
+    scope.querySelectorAll('.seg:not([data-theme-seg]):not([data-birdweather-privacy]):not([data-forecast-units])').forEach(function (seg) {
       seg.querySelectorAll('button').forEach(function (b) {
         b.addEventListener('click', function () {
           seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-current', x === b ? 'true' : 'false'); });
@@ -8727,7 +9360,7 @@
         else { clearTimeout(autoSaveT); setSaveState(''); }
       });
     });
-    scope.querySelectorAll('input.settings-text').forEach(function (inp) {
+    scope.querySelectorAll('input.settings-text:not([data-forecast-query]):not([data-sensor-name])').forEach(function (inp) {
       function stage() {
         pending[inp.dataset.key] = inp.value.trim();
       }
@@ -9222,7 +9855,7 @@
           if (request !== POSTCARD_IMAGE_REQUEST || !img) return;
           if (!loaded) {
             if (artwork) artwork.setAttribute('data-art-state', 'fallback');
-            img.src = './nest-eggs.webp';
+            img.src = NEST_EGGS_SRC;
             img.dataset.sci = sci;
             img.alt = 'Nest with eggs, bird illustration temporarily unavailable for ' + sci;
             img.classList.remove('is-loading');
@@ -9233,7 +9866,7 @@
             if (request !== POSTCARD_IMAGE_REQUEST || !img) return;
             if (!ok) {
               if (artwork) artwork.setAttribute('data-art-state', 'fallback');
-              img.src = './nest-eggs.webp';
+              img.src = NEST_EGGS_SRC;
               img.dataset.sci = sci;
               img.alt = 'Nest with eggs, bird illustration temporarily unavailable for ' + sci;
               img.classList.remove('is-loading');
@@ -9548,7 +10181,7 @@
 
     var imageReady;
     if (needsArt) {
-      img.src = './nest-eggs.webp';
+      img.src = NEST_EGGS_SRC;
       img.dataset.sci = sci;
       img.alt = 'Nest with eggs, bird image not generated yet for ' + sci;
       img.classList.remove('is-loading');
@@ -9584,7 +10217,7 @@
         if (!pick) {
           poseToggle.setAttribute('data-unavailable', 'true');
           if (artwork) artwork.setAttribute('data-art-state', 'fallback');
-          img.src = './nest-eggs.webp';
+          img.src = NEST_EGGS_SRC;
           img.dataset.sci = sci;
           img.alt = 'Nest with eggs, bird illustration temporarily unavailable for ' + sci;
           img.classList.remove('is-loading');
@@ -9614,7 +10247,7 @@
           if (!ok) {
             poseToggle.setAttribute('data-unavailable', 'true');
             if (artwork) artwork.setAttribute('data-art-state', 'fallback');
-            img.src = './nest-eggs.webp';
+            img.src = NEST_EGGS_SRC;
             img.dataset.sci = sci;
             img.alt = 'Nest with eggs, bird illustration temporarily unavailable for ' + sci;
             img.classList.remove('is-loading');
@@ -12312,7 +12945,10 @@
           var wx = ((tx % max) + max) % max;
           var left = Math.round((tx - cx) * TILE + w / 2);
           var top = Math.round((ty - cy) * TILE + h / 2);
-          html += '<img alt="" draggable="false" style="left:' + left + 'px;top:' + top + 'px" src="https://tile.openstreetmap.org/'
+          // The page sends no Referer (meta referrer), but OpenStreetMap's tile
+          // policy blocks tile requests without one, so tiles send the origin.
+          html += '<img alt="" draggable="false" referrerpolicy="strict-origin-when-cross-origin"'
+            + ' style="left:' + left + 'px;top:' + top + 'px" src="https://tile.openstreetmap.org/'
             + z + '/' + wx + '/' + ty + '.png">';
         }
       }
@@ -12393,7 +13029,9 @@
     function run(q) {
       var mine = ++seq;
       note('searching...');
-      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&q=' + encodeURIComponent(q))
+      // Nominatim also requires an identifying Referer.
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&q=' + encodeURIComponent(q),
+        { referrerPolicy: 'strict-origin-when-cross-origin' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (mine !== seq) return;
@@ -12904,6 +13542,28 @@
           if (adminAuthCancelled(error)) throw error;
           return { ok: false, error: 'archive controls unavailable', failure_kind: 'network' };
         }),
+      adminFetch('./avian/api/forecast.php?action=config', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (body) {
+            if (r.ok && body.ok) return body;
+            return { ok: false, hint: body.hint || (r.status === 404
+              ? 'run avian/thermopro/install.sh on the Pi to publish the forecast'
+              : 'forecast settings are unavailable') };
+          });
+        }).catch(function (error) {
+          if (adminAuthCancelled(error)) throw error;
+          return { ok: false, hint: 'forecast settings are unavailable' };
+        }),
+      adminFetch('./avian/api/thermopro.php?action=config', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (body) {
+            if (r.ok && body.ok) return body;
+            return { ok: false, hint: body.hint || 'sensor settings are unavailable' };
+          });
+        }).catch(function (error) {
+          if (adminAuthCancelled(error)) throw error;
+          return { ok: false, hint: 'sensor settings are unavailable' };
+        }),
       adminJson('./avian/api/birdnet-status.php?action=version').catch(function (error) {
         if (adminAuthCancelled(error)) throw error;
         return null;
@@ -12914,6 +13574,9 @@
         var gen = parts[1] || {};
         var birdweather = parts[2] || { ok: false };
         var archive = parts[3] || { ok: false, failure_kind: 'network' };
+        var forecast = parts[4] || { ok: false };
+        var sensors = parts[5] || { ok: false };
+        // parts[6]: checkout version for the Settings footer (upstream v1.3.1)
         var v = cfg.values || {};
         var sec = cfg.secrets || {};
         var security = cfg.security || {};
@@ -12924,7 +13587,7 @@
         // left for the owner to fill in.
         var cutoutsNote = '';
         if (gen.chroma > 0) {
-          var cmd = 'curl -sLO https://raw.githubusercontent.com/Twarner491/AvianVisitors/avian-visitors/avian/scripts/upgrade_cutouts.py'
+          var cmd = 'curl -sLO https://raw.githubusercontent.com/white111/AvianVisitors_Weather/avian-visitors/avian/scripts/upgrade_cutouts.py'
             + ' && python3 upgrade_cutouts.py --pi pi-user@' + location.hostname;
           cutoutsNote = ''
             + '<div class="cutouts-note" id="cutoutsNote">'
@@ -12941,6 +13604,7 @@
           + themeRow()
           + (window.AVIAN_BUNDLES ? window.AVIAN_BUNDLES.rowMarkup() : '')
           + labelsRow()
+          + weatherFloatRow()
           + atlasAlwaysAllRow()
           + atlasClassicRow()
           + settingsText('SITE_NAME', 'Station name', v.SITE_NAME || 'BirdNET-Pi', 60)
@@ -12952,6 +13616,8 @@
           + settingsToggle('RESET_AT_MIDNIGHT', 'Reset at midnight', 'keep time windows inside the current day', !!v.RESET_AT_MIDNIGHT)
           + '</section><section>'
           + stationRow(v)
+          + forecastRow(forecast)
+          + sensorsRow(sensors, forecast.ok !== false && forecast.units === 'C' ? 'C' : (sensors.units === 'C' ? 'C' : 'F'))
           + settingsSecret('GEMINI_API_KEY', 'Gemini API key', 'for drawing birds on demand', sec.GEMINI_API_KEY)
           + settingsSecret('EBIRD_API_KEY', 'eBird API key', 'for regional species filters', sec.EBIRD_API_KEY)
           + '</section><section class="settings-retention">'
@@ -12965,7 +13631,7 @@
           ])
           + '</section>'
           + cutoutsNote
-          + '<section>' + stationVersionRow(parts[4]) + '</section>'
+          + '<section>' + stationVersionRow(parts[6]) + '</section>'
           + '<div class="menu-save-row">'
           + '  <span class="save-state" id="saveState"></span>'
           + '</div>'
@@ -12993,6 +13659,11 @@
         wireSettingsAccessDismissal(adminBody);
         wireBirdweatherControl(adminBody, birdweather);
         wireArchiveControl(adminBody, archive);
+        wireForecastControl(adminBody, forecast);
+        wireSensorsControl(adminBody, sensors, function () {
+          var picked = adminBody.querySelector('[data-forecast-units] button[aria-current="true"]');
+          return picked ? picked.dataset.v : 'F';
+        });
         wireSettingsInfo(adminBody);
         if (window.AVIAN_BUNDLES) {
           window.AVIAN_BUNDLES.mount({
@@ -13034,6 +13705,7 @@
         // settings queue. Loading the handwriting face triggers the second
         // render with its final measured metrics.
         wireLabelsPreference(adminBody);
+        wireWeatherFloat(adminBody);
         // Atlas-only preference: apply immediately without touching the
         // shared time picker or sending a station settings request.
         var atlasAllSwitch = adminBody.querySelector('[data-atlas-always-all]');
@@ -13624,7 +14296,8 @@
       if (location.hash) { location.hash = ''; } else { closeAbout(); }
     }
   });
-  document.getElementById('aboutLink').addEventListener('click', function () {
+  var aboutLink = document.getElementById('aboutLink');
+  if (aboutLink) aboutLink.addEventListener('click', function () {
     location.hash = '#about';
   });
 
@@ -14972,6 +15645,27 @@
       activePostcardFlight = null;
     };
     anim.onfinish = finishFlight;
+  }
+
+  // iPad: close an open bird postcard after 30 seconds without a touch, so
+  // the wall display drifts back to the collage on its own.
+  var POSTCARD_IDLE_MS = 30000;
+  var postcardIdleTimer = null;
+  function armPostcardIdleClose() {
+    clearTimeout(postcardIdleTimer);
+    postcardIdleTimer = null;
+    if (!postcardModal || postcardModal.getAttribute('aria-hidden') === 'true') return;
+    postcardIdleTimer = setTimeout(function () {
+      postcardIdleTimer = null;
+      if (postcardModal.getAttribute('aria-hidden') !== 'true') closePostcard();
+    }, POSTCARD_IDLE_MS);
+  }
+  if (postcardModal && window.MutationObserver) {
+    new MutationObserver(armPostcardIdleClose)
+      .observe(postcardModal, { attributes: true, attributeFilter: ['aria-hidden'] });
+    ['touchstart', 'mousedown', 'keydown', 'wheel'].forEach(function (type) {
+      postcardModal.addEventListener(type, armPostcardIdleClose, { passive: true });
+    });
   }
 
   if (postcardModal) {

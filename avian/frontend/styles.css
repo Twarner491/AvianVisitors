@@ -1199,6 +1199,39 @@
   .gtile.is-hover img {
     filter: drop-shadow(0 3px 10px rgba(26,22,18,0.26)) saturate(1.1);
   }
+  /* First time a species is heard (new to the life list in the last 24 h):
+     a warm glow around the bird and a "first heard" pill tucked behind it,
+     peeking out above its head. The tile's z-index makes it its own
+     stacking context, so the pill only ever hides behind this bird, never
+     behind a neighbour. Only the pill animates (opacity), which keeps older
+     iPads smooth. */
+  .gtile.is-first { z-index: 2; }
+  .gtile.is-first .gtile-label { z-index: 2; }
+  .gtile.is-first img {
+    position: relative; z-index: 1;
+    filter: drop-shadow(0 0 6px rgba(214,160,40,0.85)) drop-shadow(0 2px 6px rgba(26,22,18,0.12));
+  }
+  .gtile.is-first.is-hover img {
+    filter: drop-shadow(0 0 9px rgba(214,160,40,0.95)) drop-shadow(0 3px 10px rgba(26,22,18,0.26)) saturate(1.1);
+  }
+  .gtile-first {
+    position: absolute; top: -16px; left: 50%; z-index: 0;
+    -webkit-transform: translateX(-50%); transform: translateX(-50%);
+    white-space: nowrap;
+    font: 700 10px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: #2b2210; background: #e8b84a;
+    padding: 4px 8px; border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(26,22,18,0.22);
+    pointer-events: none;
+    -webkit-animation: gtile-first-pulse 2.4s ease-in-out infinite;
+    animation: gtile-first-pulse 2.4s ease-in-out infinite;
+  }
+  @-webkit-keyframes gtile-first-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+  @keyframes gtile-first-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+  @media (prefers-reduced-motion: reduce) {
+    .gtile-first { -webkit-animation: none; animation: none; }
+  }
   /* Hover pill - surfaces the windowed count for the bird under the
      cursor. Confirms (Anna's-hummingbird-is-#1 paranoia) that the
      collage scaling reflects the selected window, not all-time. */

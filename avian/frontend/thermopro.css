@@ -1,0 +1,263 @@
+/* Weather badge (thermopro.js) and the Settings > Local forecast row.
+   Safari 12 safe: no inset, clamp(), color-mix() or flex gap. */
+.tp-badge {
+  position: fixed;
+  left: 28px;
+  bottom: 34px;
+  bottom: max(34px, env(safe-area-inset-bottom));
+  z-index: 29;
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: var(--paper-2, #f3f2ee);
+  box-shadow: var(--recess, none);
+  color: var(--ink, #1a1612);
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+  pointer-events: auto;
+  max-width: 340px;
+  max-width: calc(100vw - 56px);
+  box-sizing: border-box;
+}
+.tp-badge[hidden] { display: none; }
+/* Sensor readings get their own, smaller panel in the opposite corner. */
+.tp-sensor-panel {
+  left: auto;
+  right: 28px;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 14px;
+}
+.tp-sensor-panel .tp-row + .tp-row { margin-top: 1px; }
+.tp-row { white-space: nowrap; }
+.tp-label { color: var(--ink-soft, #908576); margin-right: 8px; }
+.tp-temp { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tp-hum { color: var(--ink-soft, #908576); margin-left: 8px; font-variant-numeric: tabular-nums; }
+.tp-wind { color: var(--ink-soft, #908576); margin-left: 8px; font-variant-numeric: tabular-nums; }
+
+/* ---- Forecast ---- */
+.tp-sensors + .tp-forecast {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(26, 22, 18, 0.08);
+  border-top: 1px solid var(--hairline, rgba(26, 22, 18, 0.08));
+}
+.tp-today {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.tp-today:focus { outline: none; }
+.tp-today:focus-visible { outline: 2px solid var(--ink-soft, #908576); outline-offset: 2px; border-radius: 6px; }
+.tp-icon { width: 18px; height: 18px; display: block; }
+.tp-today .tp-icon { margin-right: 7px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.tp-now { font-weight: 600; margin-right: 7px; font-variant-numeric: tabular-nums; }
+.tp-cond { color: var(--ink-soft, #908576); margin-right: 8px; overflow: hidden; text-overflow: ellipsis; }
+.tp-hilo { font-variant-numeric: tabular-nums; }
+.tp-chevron { margin-left: auto; padding-left: 8px; color: var(--ink-soft, #908576); }
+.tp-chevron-icon { width: 12px; height: 12px; display: block; -webkit-transition: -webkit-transform 200ms ease; transition: transform 200ms ease; }
+.tp-open .tp-chevron-icon { -webkit-transform: rotate(180deg); transform: rotate(180deg); }
+
+.tp-days { padding-top: 6px; white-space: nowrap; }
+/* Percent-width day columns need a definite badge width while open. */
+.tp-badge.tp-open { width: 300px; }
+.tp-days[hidden] { display: none; }
+.tp-day {
+  display: inline-block;
+  vertical-align: top;
+  width: 20%;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.tp-dname { display: block; color: var(--ink-soft, #908576); font-size: 11px; letter-spacing: 0.02em; }
+.tp-dicon { display: block; margin: 3px 0 2px; }
+.tp-dicon .tp-icon { margin: 0 auto; }
+.tp-dhi { display: block; font-weight: 600; }
+.tp-dlo { display: block; color: var(--ink-soft, #908576); }
+.tp-dpop { display: block; font-size: 10px; color: var(--ink-soft, #908576); }
+.tp-place {
+  margin-top: 5px;
+  font: 9px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft, #908576);
+  white-space: normal;
+}
+
+/* ---- Sun and moon ---- */
+.tp-sky {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(26, 22, 18, 0.08);
+  border-top: 1px solid var(--hairline, rgba(26, 22, 18, 0.08));
+  white-space: normal;
+  color: var(--ink-soft, #908576);
+  font-variant-numeric: tabular-nums;
+}
+.tp-sun, .tp-moonphase { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.tp-moonphase { margin-right: 0; }
+.tp-sky:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.tp-sky .tp-icon { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; }
+
+/* Admin screens own the whole window. */
+body.admin-on .tp-badge { display: none; }
+
+/* iPad: line up with the bottom view switcher, roomier type. */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 1366px) {
+  .tp-badge {
+    left: 20px;
+    left: max(20px, env(safe-area-inset-left));
+    bottom: 22px;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    font-size: 16px;
+    padding: 9px 16px;
+    max-width: 380px;
+  }
+  .tp-badge.tp-open { width: 340px; }
+  .tp-sensor-panel {
+    left: auto;
+    right: 20px;
+    right: max(20px, env(safe-area-inset-right));
+    font-size: 14px;
+    padding: 7px 13px;
+  }
+  .tp-today { min-height: 36px; }
+  .tp-icon { width: 20px; height: 20px; }
+  .tp-day { font-size: 13px; }
+}
+
+/* Phones: the bottom switcher fills the width, so sit under the top bar. */
+@media (max-width: 700px) {
+  .tp-badge {
+    left: 14px;
+    bottom: auto;
+    top: 58px;
+    top: calc(58px + env(safe-area-inset-top));
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    max-width: calc(100vw - 28px);
+  }
+  .tp-badge.tp-open { width: 260px; }
+  /* The sensors sit just above the page switcher; the forecast stays under
+     the top bar and the title moves down to make room for it. */
+  .tp-sensor-panel {
+    left: 14px; right: auto; top: auto;
+    bottom: 66px;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    font-size: 11px; padding: 3px 9px;
+  }
+  html.tp-forecast-shown .static-head { padding-top: 128px; }
+  .tp-icon { width: 15px; height: 15px; }
+  .tp-day { font-size: 11px; }
+}
+
+/* ---- Settings > Local forecast ---- */
+.forecast-control .forecast-place { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forecast-control .forecast-search { margin: 0; }
+.forecast-control .forecast-search input.settings-text { width: 100%; max-width: 300px; justify-self: end; }
+.forecast-control .chip {
+  display: inline-block;
+  border: 0;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin: 0 6px 6px 0;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: var(--raised);
+  cursor: pointer;
+  font: 9px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+.forecast-control .forecast-set { margin: 0; }
+.forecast-control .chip:hover { background: var(--paper); }
+.forecast-control .chip:active { box-shadow: var(--recess); }
+.forecast-control .chip:disabled { opacity: 0.5; cursor: default; }
+.forecast-control .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.forecast-matches { padding: 2px 6px 6px 10px; }
+.forecast-matches[hidden] { display: none; }
+.forecast-matches .hint { margin: 0 0 6px; }
+.forecast-matches .chip { text-transform: none; letter-spacing: 0.02em; }
+.forecast-status {
+  margin: 0;
+  padding: 0 6px 6px 10px;
+  min-height: 11px;
+  font: 9px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.forecast-status.err { color: var(--accent); }
+.forecast-control .forecast-status { display: block; white-space: normal; overflow-wrap: break-word; word-wrap: break-word; }
+.forecast-control[aria-busy="true"] { cursor: progress; }
+
+/* ---- Settings > Weather sensors ---- */
+.sensors-control .chip {
+  display: inline-block;
+  border: 0;
+  border-radius: 4px;
+  padding: 7px 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: var(--raised);
+  cursor: pointer;
+  font: 9px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+.sensors-control .chip:hover { background: var(--paper); }
+.sensors-control .chip:active { box-shadow: var(--recess); }
+.sensors-control .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sensor-row { border-top: 1px solid var(--hairline); }
+.sensor-copy { min-width: 0; }
+.sensor-copy input.settings-text { width: 100%; max-width: 260px; }
+.sensor-meta { margin-top: 4px; overflow-wrap: break-word; word-wrap: break-word; }
+.sensor-quiet .sensor-meta { color: var(--accent); }
+.sensors-empty { padding: 4px 6px 8px 10px; margin: 0; white-space: normal; }
+.sensors-status {
+  margin: 0;
+  padding: 0 6px 6px 10px;
+  min-height: 11px;
+  font: 9px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  white-space: normal;
+}
+.sensors-status.err { color: var(--accent); }
+
+/* Portrait tablets: the centred page switcher reaches the left edge's
+   territory, so the badge sits just above it instead of beside it. */
+@media (min-width: 701px) and (max-width: 959px) {
+  .tp-badge {
+    bottom: 86px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Settings > Float weather: thermopro.js sets left/top in open space between
+   the birds and glides the badge there. Placed after the corner rules so it
+   wins at every width. */
+.tp-badge.tp-float {
+  bottom: auto;
+  right: auto;
+  -webkit-transition: left 1.6s ease, top 1.6s ease;
+  transition: left 1.6s ease, top 1.6s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-badge.tp-float { -webkit-transition: none; transition: none; }
+}

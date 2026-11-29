@@ -9,7 +9,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REMOTE = "https://github.com/Twarner491/AvianVisitors.git"
+REMOTE = "https://github.com/white111/AvianVisitors_Weather.git"
 
 
 def git(*args):
