@@ -51,6 +51,9 @@ def collage_page():
                 function assignLabels() {}
                 function maskPack(tiles) { return tiles.map((t, i) => ({...t, x: 30 + i * 200, y: 30})); }
                 function collageImageSrc(sci) { return 'http://collage.test/' + slugify(sci) + '.svg?v=' + imageRevision; }
+                function isFirstHeard() { return false; }
+                function notifyWindow() {}
+                var NEST_SRC = './nest.webp';
                 function educatorScopeId() { return ''; }
                 function windowLabel() { return 'today'; }
                 function fmtN(n) { return String(n); }

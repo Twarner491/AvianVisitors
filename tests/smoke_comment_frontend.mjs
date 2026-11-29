@@ -42,6 +42,8 @@ const render = {
   maskPack(tiles) { return tiles.map(tile => ({ ...tile, x: 30, y: 30 })); },
   collageImageSrc() { return '/crow.png'; },
   NEST_SRC: './nest.webp',
+  isFirstHeard() { return false; },
+  notifyWindow() {},
   educatorScopeId() { return ''; }, windowLabel() { return 'today'; }, fmtN(n) { return String(n); },
   document: { createElement() { return { style: {}, setAttribute() {} }; } },
 };
