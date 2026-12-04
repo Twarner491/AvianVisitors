@@ -176,6 +176,27 @@
     color: var(--ink-soft); font: 10px/1 ui-monospace, Menlo, monospace;
     letter-spacing: .12em; text-transform: lowercase;
   }
+  /* First / last bird cards: side by side, stacked on phones. */
+  .more-bookends {
+    list-style: none; margin: 0; padding: 0; width: 100%;
+    display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;
+  }
+  .more-card {
+    flex: 0 1 260px; padding: 18px 20px; border-radius: 14px;
+    background: var(--paper-2); box-shadow: var(--recess);
+    cursor: pointer; transition: transform 140ms ease;
+  }
+  .more-card:hover { transform: translateY(-2px); }
+  .more-card h3 {   /* same look as the Stats side headings */
+    font: 700 10px ui-monospace, Menlo, monospace; color: var(--ink);
+    letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 10px;
+    border-left: 2px solid var(--accent); padding-left: 10px;
+  }
+  .more-com { font: 22px/1.2 ui-serif, Georgia, serif; color: var(--ink); margin: 0 0 6px; }
+  .more-meta {
+    font: 10px ui-monospace, Menlo, monospace; color: var(--ink-soft);
+    letter-spacing: 0.06em; margin: 0;
+  }
   @media (max-width: 700px) { .view { padding: 8px 18px 132px; } .view#v0, .view#v1 { padding: 8px 16px 88px; } }
   /* Atlas needs a continuous tablet transition. Jumping from the phone's
      18px gutter to 56px at 701px removed 76px of usable wall in one pixel,

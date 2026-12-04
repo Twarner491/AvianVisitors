@@ -14,7 +14,7 @@
 function systemTheme(){try{return window.matchMedia&&window.matchMedia(q).matches?'dark':'light';}catch(e){return'light';}}
 function preference(){try{var v=localStorage.getItem('bird:theme:v2');if(v==='auto'||v==='light'||v==='dark')return v;var old=localStorage.getItem('bird:theme');return old==='light'||old==='dark'?old:'auto';}catch(e){return'auto';}}
 var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemTheme());})();</script>
-  <link rel="stylesheet" href="./styles.css?v=r198">
+  <link rel="stylesheet" href="./styles.css?v=r199">
   <link rel="stylesheet" href="./bundles.css?v=r3">
   <link rel="stylesheet" href="./stamps.css?v=r355">
   <link rel="stylesheet" href="./stamp-batch-root.css?v=r254">
@@ -226,7 +226,12 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
     <!-- ======== View 4 - More ======= -->
      <section class="view" id="v3"aria-label="More">
       <div class="more-grid" id="moreGrid">
-        <p class="more-empty">More Coming Soon</p>
+        <!-- Filled by renderMore() in apt.js: first and last bird of the day.
+              Each card is an <li data-sci>, so clicking one opens that bird
+              in the Atlas, the same as the lists on the Stats page. -->>
+        <ol class="more-empty" id="MoreBookends">
+          <li class="more-empty">loading birds...</li>
+        </ol>
       </div>
      </section>
 
@@ -414,6 +419,6 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   <script src="./stamp-batch-b.js?v=r318"></script>
 <script src="./stamp-batch-c.js?v=r235"></script>
 <script src="./bundle-ui.js?v=r11"></script>
-<script src="./apt.js?v=r246"></script>
+<script src="./apt.js?v=r247"></script>
 </body>
 </html>

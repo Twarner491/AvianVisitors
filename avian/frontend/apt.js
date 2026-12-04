@@ -190,11 +190,52 @@
   }
   btns.forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.i); }); });
   // --- More View ---
-  // Placeholder page.  Fill #moreGrid here; this runs each time the view is 
-  //    switched to, like the stats and atlas entrances.
-  function playMoreEntrance() {
-    var grid = document.getElementById('moreGrid');
-    if (!grid) return;
+  // First and last bird of the day. playMoreEntrance() runs each time the
+  // view is switched to (see go() above); a timer keeps it fresh while the
+  // view stays open. Data comes from the API's daybookends action.
+  var MORE_REFRESH_MS = 60000;
+  var moreTimer = 0;
+  function playMoreEntrance () {
+    loadMore();
+    clearInterval(moreTimer);
+    moreTimer = setInterval(function () {
+      if (currentView !== 3) { clearInterval(moreTimer); moreTimer = 0; return; }
+      loadMore();
+    }, MORE_REFRESH_MS);
+  }
+  function loadMore() {
+    scopedFetchJson('daybookends', {}).then(renderMore).catch(function (error) {
+      if (error && error.educatorStale) return;   // scope changed mid-request; a newer load follows
+      var list = document.getElementById('moreBookends');
+      if (list) list.innerHTML = '<li class="more-empty">could not load birds</li>';
+    });
+  }
+  // "06:12:30" -> "6:12 am"
+  function moreClock(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+    if (!m) return '';
+    var h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm');
+  }
+  function moreCard(title, d) {
+    return '<li class="more-card" data-sci="' + escHtml(d.sci) + '">'
+      + '<h3>' + title + '</h3>'
+      + '<p class="more-com">' + escHtml(d.com) + '</p>'
+      + '<p class="more-meta">' + moreClock(d.t) + ' &middot; '
+      + Math.round(d.conf * 100) + '% confidence</p>'
+      + '</li>';
+  }
+  function renderMore(payload) {
+    var list = document.getElementById('moreBookends');
+    if (!list) return;
+    var day = payload && payload.is_today ? 'today' : 'that day';
+    if (!payload || !payload.first) {
+      list.innerHTML = '<li class="more-empty">no birds heard ' + day + ' yet</li>';
+      return;
+    }
+    list.innerHTML = moreCard('First bird ' + day, payload.first)
+      + moreCard('Last heard ' + day, payload.last);
+
   }
   // Paint the restored sheet immediately. Pre-seeding the title avoids the
   // normal cross-view title transition during the initial page load.
@@ -6037,6 +6078,7 @@
   }
   function refreshAll(animate) {
     if (educatorScopeBlocked) return Promise.resolve(false);
+    if (currentView === 3) loadMore();
     var forHours = educatorScopeId() ? 1000000 : currentHours;
     var request = educatorScopeRequest();
     var liveStats = hourlyDate === null || !!educatorScopeId();
