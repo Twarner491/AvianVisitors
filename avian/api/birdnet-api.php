@@ -325,12 +325,15 @@ switch ($action) {
         $bind = [':d' => $ctx['date'], ':anchor' => $ctx['anchor']];
         $first = one($db, $pick."ORDER BY Time ASC, detection_id ASC LIMIT 1", $bind);
         $last  = one($db, $pick."ORDER BY Time DESC, detection_id DESC LIMIT 1", $bind);
-        foreach ([&$first, &$last] as &$d) {
-            if ($d === null) continue;
-            $d['detection_id'] = (int)$d['detection_id'];
-            $d['conf'] = (float)$d['conf'];
-        }
-        unset($d);
+        // Turn the text values from SQLite into numbers for the frontend.
+        $tidy = function ($d) {
+            if ($d === null) return null;          // nothing heard that day
+            $d['detection_id'] = (int)($d['detection_id'] ?? 0);
+            $d['conf'] = (float)($d['conf'] ?? 0);
+            return $d;
+        };
+        $first = $tidy($first);
+        $last  = $tidy($last);
         birdnetRespond($db, $educatorScope, [
             'date'     => $ctx['date'],
             'is_today' => $ctx['is_today'],
