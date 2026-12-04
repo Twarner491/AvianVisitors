@@ -742,6 +742,10 @@ cat >"$temp" <<EOF
 http:// {
 ${site_overlay_import}  root * $AVIAN_EXTRACTED_ROOT
 
+  # Compress text responses (JS, CSS, JSON, HTML) when the browser accepts it.
+  # Caddy's default matcher leaves images and audio alone.
+  encode zstd gzip
+
   @shell path / /index.html
   header @shell Cache-Control "no-store"
   header @shell Referrer-Policy "no-referrer"
