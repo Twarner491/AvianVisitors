@@ -319,7 +319,7 @@ switch ($action) {
         // First and last detection of one day, for the More view. Same
         // dateContext() as stats, so ?date= and Educators scopes work too.
         $ctx = dateContext($db, $educatorScope);
-        $pick = "SELECT detection_id, Sci_Name as sci, Comm_name as com, Time as t, "
+        $pick = "SELECT detection_id, Sci_Name as sci, Com_name as com, Time as t, "
             . "         Confidence as cont, File_Name AS file "
             . "  FROM detections WHERE Date = :d and DATETIME(Date||' '||Time) <+ DATEIME(:anchor)" ;
         $bind = [':d' => $ctx['date'], ':anchor' => $ctx['anchor']];
