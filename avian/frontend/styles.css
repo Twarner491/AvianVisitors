@@ -170,6 +170,12 @@
   .view::-webkit-scrollbar-thumb { background: transparent; }
   .view#v0 { display: flex; }
   .view#v1 { display: flex; flex-direction: column; }
+  .view#v3 { display: flex; flex-direction: column; }
+  .more-grid {flex: 1 1 auto; display: flex; align-items: center; justify-content: center;}
+  .more-empty {
+    color: var(--ink-soft); font: 10px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .12em; text-transform: lowercase;
+  }
   @media (max-width: 700px) { .view { padding: 8px 18px 132px; } .view#v0, .view#v1 { padding: 8px 16px 88px; } }
   /* Atlas needs a continuous tablet transition. Jumping from the phone's
      18px gutter to 56px at 701px removed 76px of usable wall in one pixel,

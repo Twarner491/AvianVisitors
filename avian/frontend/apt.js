@@ -97,7 +97,7 @@
   // Each view's title text. The shared static-head shows one of these
   // based on the current view; identical adjacent values mean the title
   // stays put with no fade (collage and stats both say Our Friends Recently Seen).
-  var VIEW_TITLES = ['Our Friends Recently Seen', 'Our Friends Recently Seen', 'Avian Atlas'];
+  var VIEW_TITLES = ['Our Friends Recently Seen', 'Our Friends Recently Seen', 'Avian Atlas','More']; // EEA 12/4/26
   var EMPTY_WINDOW_COPY = 'no detections heard in this window';
   var staticHead = document.querySelector('.static-head');
   var staticTitle = document.getElementById('staticTitle');
@@ -168,7 +168,7 @@
   var currentView = readSavedView();
   function go(i, options) {
     options = options || {};
-    i = Math.max(0, Math.min(2, i));
+    i = Math.max(0, Math.min(VIEW_TITLES.length -1, i)); // EEA 12/04/26
     // Only a genuine view *switch* replays the entrance. go() also fires when
     // a card is expanded (it sets the #sci= hash, which routes through go(2))
     // while already on the atlas - that must not retrigger the load-in.
@@ -186,8 +186,16 @@
     if (i === 0) playCollageEntrance();
     else if (i === 1) playStatsEntrance(STATS_LEAD);
     else if (i === 2) playAtlasEntrance(SWITCH_LEAD);
+    else if (i === 3) playMoreEntrance(); // EEA 12/04/2026
   }
   btns.forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.i); }); });
+  // --- More View ---
+  // Placeholder page.  Fill #moreGrid here; this runs each time the view is 
+  //    switched to, like the stats and atlas entrances.
+  function playMoreEntrance() {
+    var grid = document.getElementById('moreGrid');
+    if (!grid) return;
+  }
   // Paint the restored sheet immediately. Pre-seeding the title avoids the
   // normal cross-view title transition during the initial page load.
   if (staticTitle) staticTitle.textContent = titleForView(currentView);
@@ -237,7 +245,7 @@
     if (atlasOverflowFrame) return;
     atlasOverflowFrame = requestAnimationFrame(syncAtlasOverflowState);
   }
-  ['v0', 'v1', 'v2'].forEach(function (id) {
+  ['v0', 'v1', 'v2', 'v3'].forEach(function (id) { // EEA 12/04/2026
     var view = document.getElementById(id);
     if (view) view.addEventListener('scroll', queueCompactHeader, { passive: true });
   });
