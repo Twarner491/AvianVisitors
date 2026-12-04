@@ -116,7 +116,10 @@ function recentWindow(
     $start = $clamped ? $midnight : $rolling;
     $lowerOperator = $clamped ? '>=' : '>';
     return [
-        'where' => $through." AND DATETIME(Date||' '||Time) "
+        // The plain Date range lets SQLite use detections_Date_Time; the
+        // exact DATETIME bounds below still decide which rows qualify.
+        'where' => "Date >= DATE(:window_start) AND Date <= DATE(:anchor) AND "
+            .$through." AND DATETIME(Date||' '||Time) "
             .$lowerOperator." DATETIME(:window_start)",
         'bind' => [':anchor' => $dateContext['anchor'], ':window_start' => $start],
         'reset_at_midnight' => $enabled,
