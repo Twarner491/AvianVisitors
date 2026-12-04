@@ -340,9 +340,6 @@ switch ($action) {
         ]);
         break;
     }
-        
-
-    }
 
     case 'stats': {
         $ctx = dateContext($db, $educatorScope);
