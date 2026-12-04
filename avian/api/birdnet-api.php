@@ -321,7 +321,7 @@ switch ($action) {
         $ctx = dateContext($db, $educatorScope);
         $pick = "SELECT detection_id, Sci_Name as sci, Com_name as com, Time as t, "
             . "         Confidence as cont, File_Name AS file "
-            . "  FROM detections WHERE Date = :d and DATETIME(Date||' '||Time) <+ DATEIME(:anchor)" ;
+            . "  FROM detections WHERE Date = :d and DATETIME(Date||' '||Time) <+ DATETIME(:anchor)" ;
         $bind = [':d' => $ctx['date'], ':anchor' => $ctx['anchor']];
         $first = one($db, $pick."ORDER BY Time ASC, detection_id ASC LIMIT 1", $bind);
         $last  = one($db, $pick."ORDER BY Time DESC, detection_id DESC LIMIT 1", $bind);
