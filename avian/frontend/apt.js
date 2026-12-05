@@ -203,9 +203,16 @@
       loadMore();
     }, MORE_REFRESH_MS);
   }
-  function loadMore() {
+  function loadMore(tries) {
+    tries = tries || 0;
     scopedFetchJson('daybookends', {}).then(renderMore).catch(function (error) {
-      if (error && error.educatorStale) return;   // scope changed mid-request; a newer load follows
+      console.warn('More view: daybookends failed', error);   // shows in DevTools Console
+      if (error && error.educatorStale && tries < 3) {
+        // The answer arrived while the listening-period state was changing.
+        // Ask again in a moment instead of leaving "loading birds..." up.
+        setTimeout(function () { loadMore(tries + 1); }, 1000);
+        return;
+      }
       var list = document.getElementById('moreBookends');
       if (list) list.innerHTML = '<li class="more-empty">could not load birds</li>';
     });
