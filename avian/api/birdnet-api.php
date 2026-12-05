@@ -12,6 +12,7 @@
 //   timeseries  - &days=N: daily detection counts per species
 //   firstseen   - every species' earliest detection
 //   calendar    - detection totals by calendar date
+//   daybookends - first and last detection of one day (for the More view)
 //
 // Default LAN deploy ships without auth. If you've exposed the Pi via
 // Cloudflare or a tunnel, add a Caddy `basic_auth` matcher around the
@@ -39,7 +40,7 @@ $CONF_PATH = '/etc/birdnet/birdnet.conf';
 
 // SITE_NAME is already public on BirdNET-Pi's legacy homepage. Read only that
 // key so the collage can share its canonical title without exposing the rest
-// of birdnet.conf, which can contain API and service credentials.
+// of birdnet.conf, which can contain API and service credentials. 
 function publicSiteName(string $path): string {
     if (!is_readable($path) || is_dir($path)) return 'BirdNET-Pi';
     $lines = @file($path, FILE_IGNORE_NEW_LINES);
@@ -313,6 +314,35 @@ if ($educatorScopeProbe) {
 }
 
 switch ($action) {
+
+    case 'daybookends' : {
+        // First and last detection of one day, for the More view. Same
+        // dateContext() as stats, so ?date= and Educators scopes work too.
+        $ctx = dateContext($db, $educatorScope);
+        $pick = "SELECT detection_id, Sci_Name as sci, Com_name as com, Time as t, "
+            . "         Confidence as cont, File_Name AS file "
+            . "  FROM detections WHERE Date = :d and DATETIME(Date||' '||Time) <+ DATETIME(:anchor)" ;
+        $bind = [':d' => $ctx['date'], ':anchor' => $ctx['anchor']];
+        $first = one($db, $pick."ORDER BY Time ASC, detection_id ASC LIMIT 1", $bind);
+        $last  = one($db, $pick."ORDER BY Time DESC, detection_id DESC LIMIT 1", $bind);
+        // Turn the text values from SQLite into numbers for the frontend.
+        $tidy = function ($d) {
+            if ($d === null) return null;          // nothing heard that day
+            $d['detection_id'] = (int)($d['detection_id'] ?? 0);
+            $d['conf'] = (float)($d['conf'] ?? 0);
+            return $d;
+        };
+        $first = $tidy($first);
+        $last  = $tidy($last);
+        birdnetRespond($db, $educatorScope, [
+            'date'     => $ctx['date'],
+            'is_today' => $ctx['is_today'],
+            'first'    => $first,   // null when nothing heard that day
+            'last'     => $last,
+            'as_of'    => date('c'),
+        ]);
+        break;
+    }
 
     case 'stats': {
         $ctx = dateContext($db, $educatorScope);

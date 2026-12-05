@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>your birds</title>
+<title>Our Bird Friends</title>
 <meta name="description" content="A live bird collage from your window.">
 <link rel="icon" type="image/png" href="./favicon.png?v=3">
 <link rel="apple-touch-icon" href="./favicon.png?v=3">
@@ -14,7 +14,7 @@
 function systemTheme(){try{return window.matchMedia&&window.matchMedia(q).matches?'dark':'light';}catch(e){return'light';}}
 function preference(){try{var v=localStorage.getItem('bird:theme:v2');if(v==='auto'||v==='light'||v==='dark')return v;var old=localStorage.getItem('bird:theme');return old==='light'||old==='dark'?old:'auto';}catch(e){return'auto';}}
 var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemTheme());})();</script>
-  <link rel="stylesheet" href="./styles.css?v=r197">
+  <link rel="stylesheet" href="./styles.css?v=r199">
   <link rel="stylesheet" href="./bundles.css?v=r3">
   <link rel="stylesheet" href="./stamps.css?v=r355">
   <link rel="stylesheet" href="./stamp-batch-root.css?v=r254">
@@ -71,7 +71,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   </div>
   <nav class="menu-items" id="dd-items"></nav>
   <div class="menu-footer">
-    <p class="built-by">built by <a href="https://theodore.net" target="_blank" rel="noopener">teddy</a> · <a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener">github</a></p>
+    <p class="built-by">built by <a href="https://theodore.net" target="_blank" rel="noopener">pepito</a> · <a href="https://github.com/earbuckle1605/AvianVisitors" target="_blank" rel="noopener">github</a></p>
     <button type="button" class="menu-lock" id="adminLock" hidden>lock admin controls</button>
   </div>
     </div>
@@ -89,8 +89,8 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
 
 <main class="stage">
   <header class="static-head">
-    <button type="button" class="pre" id="aboutLink" data-site-name>your birds</button>
-    <h1 id="staticTitle">Heard Recently</h1>
+    <button type="button" class="pre" id="aboutLink" data-site-name>Our Bird Friends</button>
+    <h1 id="staticTitle">Our Friends Recently Seen</h1>
   </header>
   <div class="views" id="views">
 
@@ -223,6 +223,18 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
       <div class="atlas-grid" id="atlasGrid"></div>
     </section>
 
+    <!-- ======== View 4 - More ======= -->
+     <section class="view" id="v3"aria-label="More">
+      <div class="more-grid" id="moreGrid">
+        <!-- Filled by renderMore() in apt.js: first and last bird of the day.
+              Each card is an <li data-sci>, so clicking one opens that bird
+              in the Atlas, the same as the lists on the Stats page. -->
+        <ol class="more-empty" id="MoreBookends">
+          <li class="more-empty">loading birds...</li>
+        </ol>
+      </div>
+     </section>
+
   </div>
   <div class="educator-data-loading-state" id="educatorDataLoading" role="status" aria-live="polite" hidden>loading birds...</div>
 </main>
@@ -315,7 +327,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   <div class="modal-backdrop" data-close="1"></div>
   <div class="about-card" role="document">
     <button type="button" class="modal-close" data-close="1" aria-label="close">×</button>
-    <p class="about-eyebrow" data-site-name>your birds</p>
+    <p class="about-eyebrow" data-site-name>Our Bird Friends</p>
     <h2 id="aboutTitle">The birds outside your window</h2>
     <p class="about-body">A tiny microphone identifies every passing bird with Cornell's <a href="https://birdnet.cornell.edu/" target="_blank" rel="noopener">BirdNET</a>. Each species shows up as an illustration in the collage, sized by how often it's been heard.</p>
     <button type="button" class="about-explore" data-close="1">explore the birds →</button>
@@ -327,6 +339,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   <button type="button" data-i="0" aria-current="true">collage</button>
   <button type="button" data-i="1">stats</button>
   <button type="button" data-i="2">atlas</button>
+  <button type="button" data-i="3">more</button>
 </nav>
 
 
@@ -398,7 +411,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
 <script src="./stamp-batch-a.js?v=r341"></script>
   <script src="./stamp-batch-b.js?v=r318"></script>
 <script src="./stamp-batch-c.js?v=r235"></script>
-<script src="./bundle-ui.js?v=r13"></script>
-<script src="./apt.js?v=r245"></script>
+<script src="./bundle-ui.js?v=r11"></script>
+<script src="./apt.js?v=r248"></script>
 </body>
 </html>

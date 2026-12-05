@@ -54,8 +54,8 @@ if [[ ! -z $PACKAGES_MISSING ]] ; then
   sudo apt -y install $PACKAGES_MISSING
 fi
 
-branch=avian-visitors
-repository=https://github.com/Twarner491/AvianVisitors.git
+branch=birds-1605
+repository=https://github.com/earbuckle1605/AvianVisitors.git
 install_dir="$HOME/BirdNET-Pi"
 if [ -e "$install_dir" ] || [ -L "$install_dir" ]; then
   echo "Cannot resume automatically: $install_dir already exists and may contain an older installer that resets detections." >&2

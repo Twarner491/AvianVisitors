@@ -96,8 +96,8 @@
 
   // Each view's title text. The shared static-head shows one of these
   // based on the current view; identical adjacent values mean the title
-  // stays put with no fade (collage and stats both say Heard Recently).
-  var VIEW_TITLES = ['Heard Recently', 'Heard Recently', 'Avian Atlas'];
+  // stays put with no fade (collage and stats both say Our Friends Recently Seen).
+  var VIEW_TITLES = ['Our Friends Recently Seen', 'Our Friends Recently Seen', 'Avian Atlas','More']; // EEA 12/4/26
   var EMPTY_WINDOW_COPY = 'no detections heard in this window';
   var staticHead = document.querySelector('.static-head');
   var staticTitle = document.getElementById('staticTitle');
@@ -168,7 +168,7 @@
   var currentView = readSavedView();
   function go(i, options) {
     options = options || {};
-    i = Math.max(0, Math.min(2, i));
+    i = Math.max(0, Math.min(VIEW_TITLES.length -1, i)); // EEA 12/04/26
     // Only a genuine view *switch* replays the entrance. go() also fires when
     // a card is expanded (it sets the #sci= hash, which routes through go(2))
     // while already on the atlas - that must not retrigger the load-in.
@@ -186,8 +186,64 @@
     if (i === 0) playCollageEntrance();
     else if (i === 1) playStatsEntrance(STATS_LEAD);
     else if (i === 2) playAtlasEntrance(SWITCH_LEAD);
+    else if (i === 3) playMoreEntrance(); // EEA 12/04/2026
   }
   btns.forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.i); }); });
+  // --- More View ---
+  // First and last bird of the day. playMoreEntrance() runs each time the
+  // view is switched to (see go() above); a timer keeps it fresh while the
+  // view stays open. Data comes from the API's daybookends action.
+  var MORE_REFRESH_MS = 60000;
+  var moreTimer = 0;
+  function playMoreEntrance () {
+    loadMore();
+    clearInterval(moreTimer);
+    moreTimer = setInterval(function () {
+      if (currentView !== 3) { clearInterval(moreTimer); moreTimer = 0; return; }
+      loadMore();
+    }, MORE_REFRESH_MS);
+  }
+  function loadMore(tries) {
+    tries = tries || 0;
+    scopedFetchJson('daybookends', {}).then(renderMore).catch(function (error) {
+      console.warn('More view: daybookends failed', error);   // shows in DevTools Console
+      if (error && error.educatorStale && tries < 3) {
+        // The answer arrived while the listening-period state was changing.
+        // Ask again in a moment instead of leaving "loading birds..." up.
+        setTimeout(function () { loadMore(tries + 1); }, 1000);
+        return;
+      }
+      var list = document.getElementById('moreBookends');
+      if (list) list.innerHTML = '<li class="more-empty">could not load birds</li>';
+    });
+  }
+  // "06:12:30" -> "6:12 am"
+  function moreClock(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+    if (!m) return '';
+    var h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm');
+  }
+  function moreCard(title, d) {
+    return '<li class="more-card" data-sci="' + escHtml(d.sci) + '">'
+      + '<h3>' + title + '</h3>'
+      + '<p class="more-com">' + escHtml(d.com) + '</p>'
+      + '<p class="more-meta">' + moreClock(d.t) + ' &middot; '
+      + Math.round(d.conf * 100) + '% confidence</p>'
+      + '</li>';
+  }
+  function renderMore(payload) {
+    var list = document.getElementById('moreBookends');
+    if (!list) return;
+    var day = payload && payload.is_today ? 'today' : 'that day';
+    if (!payload || !payload.first) {
+      list.innerHTML = '<li class="more-empty">no birds heard ' + day + ' yet</li>';
+      return;
+    }
+    list.innerHTML = moreCard('First bird ' + day, payload.first)
+      + moreCard('Last heard ' + day, payload.last);
+
+  }
   // Paint the restored sheet immediately. Pre-seeding the title avoids the
   // normal cross-view title transition during the initial page load.
   if (staticTitle) staticTitle.textContent = titleForView(currentView);
@@ -237,7 +293,7 @@
     if (atlasOverflowFrame) return;
     atlasOverflowFrame = requestAnimationFrame(syncAtlasOverflowState);
   }
-  ['v0', 'v1', 'v2'].forEach(function (id) {
+  ['v0', 'v1', 'v2', 'v3'].forEach(function (id) { // EEA 12/04/2026
     var view = document.getElementById(id);
     if (view) view.addEventListener('scroll', queueCompactHeader, { passive: true });
   });
@@ -6029,6 +6085,7 @@
   }
   function refreshAll(animate) {
     if (educatorScopeBlocked) return Promise.resolve(false);
+    if (currentView === 3) loadMore();
     var forHours = educatorScopeId() ? 1000000 : currentHours;
     var request = educatorScopeRequest();
     var liveStats = hourlyDate === null || !!educatorScopeId();
@@ -6422,7 +6479,7 @@
   var adminUnlockProbeGeneration = 0;
   var pendingAdminNotice = null;
   var adminChannel = null;
-  var educatorsAvailable = false;
+  var educatorsAvailable = true;
 
   try {
     if (window.BroadcastChannel) adminChannel = new BroadcastChannel('avian-admin-auth');
