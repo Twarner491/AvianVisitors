@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Pi Status - Our Bird Friends</title>
+<link rel="icon" type="image/png" href="/favicon.png?v=3">
+<!-- Same light/dark resolver as the main page, so the theme matches. -->
+<script>(function(){var d=document.documentElement,q='(prefers-color-scheme: dark)';
+function systemTheme(){try{return window.matchMedia&&window.matchMedia(q).matches?'dark':'light';}catch(e){return'light';}}
+function preference(){try{var v=localStorage.getItem('bird:theme:v2');if(v==='auto'||v==='light'||v==='dark')return v;var old=localStorage.getItem('bird:theme');return old==='light'||old==='dark'?old:'auto';}catch(e){return'auto';}}
+var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemTheme());})();</script>
+<!-- Absolute paths: this page lives at /PiStatus/. -->
+<link rel="stylesheet" href="/styles.css?v=r209">
+<style>
+  /* styles.css locks the collage page so it never scrolls; undo that here. */
+  html, body { height: auto; }
+  body { overflow: auto; }
+  /* Colors come from the shared chart palette in styles.css (--viz-*).
+     Each reading keeps one color everywhere it appears: temperature orange,
+     CPU blue, memory aqua, storage violet. Status colors (green/amber/red)
+     only take over when something needs attention, and always with words. */
+  :root { --ok: var(--viz-good); --warn: var(--viz-warn); --bad: var(--viz-bad);
+          --c-temp: var(--viz-2); --c-cpu: var(--viz-1); --c-mem: var(--viz-3); --c-disk: var(--viz-7); }
+  #g-temp, #sp-temp { --gc: var(--c-temp); }
+  #g-cpu,  #sp-cpu  { --gc: var(--c-cpu); }
+  #g-mem  { --gc: var(--c-mem); }
+  #g-disk { --gc: var(--c-disk); }
+
+  .ps-page { max-width: 960px; margin: 0 auto; padding: 24px 20px 48px; color: var(--ink); }
+  .ps-back { color: var(--ink-soft); text-decoration: none; font-size: 15px; }
+  .ps-back:hover { color: var(--ink); }
+  .ps-page h1 { font-weight: 400; margin: 16px 0 8px; }
+  .ps-page h2 { font-weight: 400; font-size: 22px; margin: 0 0 12px; }
+  .ps-sub { color: var(--ink-soft); margin: 0; font-size: 15px; line-height: 1.4; }
+  .ps-card { margin: 32px 0 0; padding-top: 24px; border-top: 1px solid var(--hairline); }
+  .ps-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-soft); }
+
+  /* Overall health pill + refresh toggle */
+  .ps-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+             background: var(--pill); box-shadow: var(--raised); font-size: 15px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-soft); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .ps-live { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px;
+             background: var(--control-track); box-shadow: var(--recess); }
+  .ps-live button { font: inherit; font-size: 14px; color: var(--ink-soft); background: none;
+                    border: 0; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+  .ps-live button[aria-pressed="true"] { background: var(--pill); color: var(--ink); box-shadow: var(--raised); }
+
+  /* Gauge row */
+  .gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .gauge { text-align: center; }
+  .gauge svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto; }
+  .g-track { fill: none; stroke: color-mix(in srgb, var(--gc, var(--ink)) 16%, var(--paper)); stroke-width: 10; stroke-linecap: round; }
+  .g-fill { fill: none; stroke: var(--gc, var(--ink)); stroke-width: 10; stroke-linecap: round;
+            transition: stroke-dashoffset .6s ease, stroke .3s; }
+  .g-fill.warn { stroke: var(--warn); } .g-fill.bad { stroke: var(--bad); }
+  .g-val { fill: var(--ink); font-size: 26px; font-family: inherit; text-anchor: middle; }
+  .g-label { font-size: 15px; margin-top: 2px; }
+  .g-note { font-size: 13px; color: var(--ink-soft); margin-top: 2px; min-height: 1.3em; }
+
+  /* History sparklines */
+  .spark-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .spark svg { width: 100%; height: 90px; display: block; overflow: visible; }
+  .spark .s-line { fill: none; stroke: var(--gc, var(--ink)); stroke-width: 2; stroke-linejoin: round; }
+  .spark .s-area { fill: var(--gc, var(--ink)); opacity: .14; }
+  .spark .s-grid { stroke: var(--hairline); stroke-width: 1; }
+  .spark .s-lim { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 4; }
+  .spark text { fill: var(--ink-soft); font-size: 11px; font-family: inherit; }
+  .spark-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+
+  /* Bars (cores, memory, disk) */
+  .bars { display: grid; grid-template-columns: minmax(90px, 150px) 1fr auto; gap: 8px 12px; align-items: center; font-size: 14px; }
+  .bar { height: 12px; border-radius: 999px; background: var(--control-track, var(--paper-2)); box-shadow: var(--recess); overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--ink); transition: width .6s ease; }
+  .bar > span.c-cpu { background: var(--c-cpu); } .bar > span.c-mem { background: var(--c-mem); }
+  .bar > span.c-disk { background: var(--c-disk); }
+  .bar > span.warn { background: var(--warn); } .bar > span.bad { background: var(--bad); }
+  .bars .v { text-align: right; color: var(--ink-soft); white-space: nowrap; }
+
+  /* Key/value grid */
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px 24px; margin: 0; }
+  .kv div { border-bottom: 1px solid var(--hairline); padding-bottom: 8px; }
+  .kv dt { font-size: 13px; color: var(--ink-soft); }
+  .kv dd { margin: 2px 0 0; font-size: 17px; }
+
+  /* Power flags + services */
+  .flags, .svcs { list-style: none; margin: 0; padding: 0; display: grid;
+                  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 24px; font-size: 15px; }
+  .flags li, .svcs li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+  .flags li span:last-child, .svcs li span:last-child { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
+
+  /* Processes table */
+  .procs { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .procs th { text-align: right; font-weight: 400; color: var(--ink-soft); font-size: 13px; padding: 0 0 6px; }
+  .procs th:first-child, .procs td:first-child { text-align: left; }
+  .procs td { text-align: right; padding: 6px 0; border-top: 1px solid var(--hairline); }
+
+  .ps-foot { margin-top: 32px; font-size: 13px; color: var(--ink-soft); }
+  .ps-err { color: var(--bad); }
+
+  @media (max-width: 640px) {
+    .gauges { grid-template-columns: repeat(2, 1fr); }
+    .spark-grid { grid-template-columns: 1fr; }
+    .bars { grid-template-columns: 80px 1fr auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .g-fill, .bar > span { transition: none; } }
+</style>
+</head>
+<body>
+<main class="ps-page">
+  <a class="ps-back" href="/">&larr; collage</a>
+  <h1>Pi Status</h1>
+  <div class="ps-head">
+    <p class="ps-sub" id="ps-model">The Raspberry Pi that listens for the birds.</p>
+    <div class="ps-head" style="gap:12px">
+      <span class="ps-pill" id="ps-health" role="status" aria-live="polite"><span class="dot"></span><span>checking…</span></span>
+      <div class="ps-live" role="group" aria-label="Auto refresh">
+        <button type="button" data-ms="5000" aria-pressed="true">live</button>
+        <button type="button" data-ms="0">paused</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="gauges" aria-label="Headline readings">
+    <div class="gauge" id="g-temp"></div>
+    <div class="gauge" id="g-cpu"></div>
+    <div class="gauge" id="g-mem"></div>
+    <div class="gauge" id="g-disk"></div>
+  </section>
+
+  <section class="ps-card" aria-labelledby="hist-title">
+    <h2 id="hist-title">While you've been watching</h2>
+    <div class="spark-grid">
+      <div class="spark"><div class="spark-top"><span>Temperature</span><span class="muted num" id="sp-temp-v"></span></div><svg id="sp-temp" aria-label="Temperature history"></svg></div>
+      <div class="spark"><div class="spark-top"><span>CPU usage</span><span class="muted num" id="sp-cpu-v"></span></div><svg id="sp-cpu" aria-label="CPU usage history"></svg></div>
+    </div>
+    <p class="ps-sub" style="margin-top:8px;font-size:13px">Sampled every few seconds while this page is open. The dashed line on temperature is where the Pi starts slowing itself down (176&nbsp;°F).</p>
+  </section>
+
+  <section class="ps-card" aria-labelledby="cpu-title">
+    <h2 id="cpu-title">Processor</h2>
+    <div class="bars" id="cores"></div>
+    <dl class="kv" id="cpu-kv" style="margin-top:20px"></dl>
+  </section>
+
+  <section class="ps-card" aria-labelledby="pwr-title">
+    <h2 id="pwr-title">Power &amp; temperature</h2>
+    <ul class="flags" id="flags"></ul>
+    <dl class="kv" id="pwr-kv" style="margin-top:20px"></dl>
+  </section>
+
+  <section class="ps-card" aria-labelledby="mem-title">
+    <h2 id="mem-title">Memory &amp; storage</h2>
+    <div class="bars" id="mem-bars"></div>
+  </section>
+
+  <section class="ps-card" aria-labelledby="stn-title">
+    <h2 id="stn-title">Bird station</h2>
+    <ul class="svcs" id="svcs"></ul>
+    <dl class="kv" id="stn-kv" style="margin-top:20px"></dl>
+  </section>
+
+  <section class="ps-card" aria-labelledby="net-title">
+    <h2 id="net-title">Network</h2>
+    <dl class="kv" id="net-kv"></dl>
+  </section>
+
+  <section class="ps-card" aria-labelledby="proc-title">
+    <h2 id="proc-title">Busiest programs</h2>
+    <table class="procs"><thead><tr><th>Program</th><th>CPU</th><th>Memory</th></tr></thead><tbody id="procs"></tbody></table>
+  </section>
+
+  <section class="ps-card" aria-labelledby="sys-title">
+    <h2 id="sys-title">System</h2>
+    <dl class="kv" id="sys-kv"></dl>
+  </section>
+
+  <p class="ps-foot" id="ps-foot"></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/avian/api/pi-status.php';
+  var TEMP_SOFT = 80, TEMP_HARD = 85;     // Pi firmware throttle points, °C (176 / 185 °F)
+  // The Pi reports Celsius; everything on screen is Fahrenheit.
+  function toF(c) { return c * 9 / 5 + 32; }
+  function degF(c) { return c == null ? null : toF(c).toFixed(1) + ' °F'; }
+  var HIST_MAX = 120;                     // ~10 minutes at 5 s
+  var hist = { temp: [], cpu: [] };
+  var prevNet = null, timer = null, period = 5000;
+
+  // ---------- helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function bytes(n) {
+    if (n == null) return '–';
+    var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (n >= 100 || i === 0 ? n.toFixed(0) : n.toFixed(1)) + ' ' + u[i];
+  }
+  function rate(n) { return n == null ? '–' : bytes(n) + '/s'; }
+  function dur(s) {
+    if (s == null) return '–';
+    if (s < 60) return s + ' s';
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if (d) return d + 'd ' + h + 'h';
+    if (h) return h + 'h ' + m + 'm';
+    return m + ' min';
+  }
+  function ago(s) { return s == null ? '–' : dur(s) + ' ago'; }
+  function level(v, warn, bad) { return v == null ? '' : v >= bad ? 'bad' : v >= warn ? 'warn' : ''; }
+  var fmtTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  var fmtDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+  function kv(target, pairs) {
+    var dl = $(target); dl.textContent = '';
+    pairs.forEach(function (p) {
+      if (p[1] == null || p[1] === '') return;
+      var d = el('div'); d.appendChild(el('dt', '', p[0]));
+      var dd = el('dd', 'num', p[1]); d.appendChild(dd); dl.appendChild(d);
+    });
+  }
+
+  // ---------- gauges: 270° arc ----------
+  var R = 54, C = 2 * Math.PI * R, ARC = C * 0.75;
+  function gauge(id, label, value, max, text, cls, note) {
+    var box = $(id);
+    if (!box.firstChild) {
+      var svg = svgEl('svg', { viewBox: '0 0 140 128', role: 'img' });
+      var rot = 'rotate(135 70 70)';
+      svg.appendChild(svgEl('circle', { class: 'g-track', cx: 70, cy: 70, r: R, transform: rot,
+        'stroke-dasharray': ARC + ' ' + C }));
+      svg.appendChild(svgEl('circle', { class: 'g-fill', cx: 70, cy: 70, r: R, transform: rot,
+        'stroke-dasharray': ARC + ' ' + C, 'stroke-dashoffset': ARC }));
+      var t = svgEl('text', { class: 'g-val num', x: 70, y: 79 }); svg.appendChild(t);
+      box.appendChild(svg);
+      box.appendChild(el('div', 'g-label', label));
+      box.appendChild(el('div', 'g-note'));
+    }
+    var fill = box.querySelector('.g-fill');
+    var f = value == null ? 0 : Math.max(0, Math.min(1, value / max));
+    fill.setAttribute('stroke-dashoffset', (ARC * (1 - f)).toFixed(1));
+    fill.setAttribute('class', 'g-fill ' + (cls || ''));
+    box.querySelector('.g-val').textContent = text;
+    box.querySelector('svg').setAttribute('aria-label', label + ' ' + text);
+    box.querySelector('.g-note').textContent = note || '';
+  }
+
+  // ---------- sparkline ----------
+  function spark(id, data, yMin, yMax, unit, limit) {
+    var svg = $(id), W = Math.max(200, svg.clientWidth || 400), H = 90, l = 30, b = 4;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.textContent = '';
+    if (data.length) {
+      var lo = Math.min.apply(null, data), hi = Math.max.apply(null, data);
+      yMin = Math.min(yMin, Math.floor(lo)); yMax = Math.max(yMax, Math.ceil(hi));
+    }
+    var Y = function (v) { return 4 + (H - 8 - b) * (1 - (v - yMin) / (yMax - yMin || 1)); };
+    [yMin, (yMin + yMax) / 2, yMax].forEach(function (v) {
+      svg.appendChild(svgEl('line', { class: 's-grid', x1: l, x2: W, y1: Y(v), y2: Y(v) }));
+      var t = svgEl('text', { x: l - 6, y: Y(v) + 4, 'text-anchor': 'end' });
+      t.textContent = Math.round(v) + unit; svg.appendChild(t);
+    });
+    if (limit != null && limit <= yMax) {
+      svg.appendChild(svgEl('line', { class: 's-lim', x1: l, x2: W, y1: Y(limit), y2: Y(limit) }));
+    }
+    if (data.length < 2) return;
+    // Stretch whatever has been collected across the full width.
+    var n = data.length;
+    var X = function (i) { return l + (W - l) * i / (n - 1); };
+    var d = data.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join('');
+    svg.appendChild(svgEl('path', { class: 's-area', d: d + 'L' + X(n - 1) + ',' + Y(yMin) + 'L' + X(0) + ',' + Y(yMin) + 'Z' }));
+    svg.appendChild(svgEl('path', { class: 's-line', d: d }));
+  }
+
+  // ---------- bars ----------
+  function bars(target, rows) {
+    var box = $(target); box.textContent = '';
+    rows.forEach(function (r) {
+      box.appendChild(el('div', '', r[0]));
+      var bar = el('div', 'bar'), s = el('span', r[3] || '');
+      bar.setAttribute('role', 'meter'); bar.setAttribute('aria-label', r[0]);
+      bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100);
+      bar.setAttribute('aria-valuenow', r[1] == null ? 0 : r[1]);
+      bar.appendChild(s); box.appendChild(bar);
+      box.appendChild(el('div', 'v num', r[2]));
+      requestAnimationFrame(function () { s.style.width = (r[1] || 0) + '%'; });
+    });
+  }
+
+  // ---------- render ----------
+  function cpuTemp(d) {
+    var z = (d.thermal || []).filter(function (t) { return /cpu|soc/i.test(t.name); })[0] || (d.thermal || [])[0];
+    if (z) return z.c;
+    return d.firmware && d.firmware.gpu_temp_c != null ? d.firmware.gpu_temp_c : null;
+  }
+
+  var FLAG_TEXT = {
+    under_voltage:   'Power supply voltage',
+    freq_capped:     'Speed capped',
+    throttled:       'Throttled',
+    soft_temp_limit: 'Soft temperature limit'
+  };
+
+  function render(d) {
+    var temp = cpuTemp(d), cpu = d.cpu || {}, mem = d.memory || {}, disk = (d.disks || [])[0] || {};
+    var thr = d.firmware && d.firmware.throttled;
+
+    // headline
+    if (d.board && d.board.model) $('ps-model').textContent = d.board.model + ' · up ' + dur(d.board.uptime_s);
+
+    gauge('g-temp', 'Temperature', temp, TEMP_HARD,
+      temp == null ? '–' : toF(temp).toFixed(0) + '°F', level(temp, 70, TEMP_SOFT),
+      temp == null ? 'no sensor' : temp >= TEMP_SOFT ? 'throttling range' : temp >= 70 ? 'warm' : 'comfortable');
+    gauge('g-cpu', 'CPU', cpu.usage_pct, 100,
+      cpu.usage_pct == null ? '–' : Math.round(cpu.usage_pct) + '%', level(cpu.usage_pct, 75, 95),
+      cpu.load ? 'load ' + cpu.load[0].toFixed(2) : '');
+    gauge('g-mem', 'Memory', mem.used_pct, 100,
+      mem.used_pct == null ? '–' : Math.round(mem.used_pct) + '%', level(mem.used_pct, 80, 92),
+      bytes(mem.used_bytes) + ' of ' + bytes(mem.total_bytes));
+    gauge('g-disk', 'SD card', disk.used_pct, 100,
+      disk.used_pct == null ? '–' : Math.round(disk.used_pct) + '%', level(disk.used_pct, 85, 95),
+      disk.free_bytes != null ? bytes(disk.free_bytes) + ' free' : '');
+
+    // overall health
+    var issues = [], worst = 'ok';
+    function flag(sev, msg) { issues.push(msg); if (sev === 'bad' || worst === 'ok') worst = sev; }
+    if (temp != null && temp >= TEMP_SOFT) flag('bad', 'running hot');
+    else if (temp != null && temp >= 70) flag('warn', 'warm');
+    if (thr && thr.now.under_voltage) flag('bad', 'low voltage');
+    if (thr && (thr.now.throttled || thr.now.freq_capped)) flag('bad', 'throttled');
+    if (disk.used_pct >= 95) flag('bad', 'SD card nearly full'); else if (disk.used_pct >= 85) flag('warn', 'SD card filling up');
+    if (mem.used_pct >= 92) flag('warn', 'low memory');
+    var rec = (d.services || []).filter(function (s) { return s.unit === 'birdnet_recording' || s.unit === 'birdnet_analysis'; });
+    if (rec.some(function (s) { return s.state !== 'active' && s.state !== 'unknown'; })) flag('bad', 'listening stopped');
+    if (thr && !issues.length && (thr.since_boot.under_voltage || thr.since_boot.throttled)) flag('warn', 'had a power or heat dip since boot');
+    var pill = $('ps-health');
+    pill.firstChild.className = 'dot ' + worst;
+    pill.lastChild.textContent = issues.length ? issues.join(' · ') : 'all good';
+
+    // history
+    if (temp != null) hist.temp.push(toF(temp));
+    if (cpu.usage_pct != null) hist.cpu.push(cpu.usage_pct);
+    if (hist.temp.length > HIST_MAX) hist.temp.shift();
+    if (hist.cpu.length > HIST_MAX) hist.cpu.shift();
+    drawSparks();
+
+    // cores
+    bars('cores', (cpu.cores || []).map(function (c, i) {
+      return ['Core ' + (i + 1), c.usage_pct, Math.round(c.usage_pct || 0) + '%' + (c.freq_mhz ? ' · ' + c.freq_mhz + ' MHz' : ''),
+              'c-cpu ' + level(c.usage_pct, 75, 95)];
+    }));
+    kv('cpu-kv', [
+      ['Cores', cpu.count],
+      ['Clock now', d.firmware && d.firmware.arm_mhz ? d.firmware.arm_mhz + ' MHz' : null],
+      ['Clock range', cpu.min_mhz && cpu.max_mhz ? cpu.min_mhz + '–' + cpu.max_mhz + ' MHz' : null],
+      ['Governor', cpu.governor],
+      ['Load (1 / 5 / 15 min)', cpu.load ? cpu.load.map(function (x) { return x.toFixed(2); }).join(' / ') : null]
+    ]);
+
+    // power
+    var fl = $('flags'); fl.textContent = '';
+    if (thr) {
+      Object.keys(FLAG_TEXT).forEach(function (k) {
+        var li = el('li'), now = thr.now[k], past = thr.since_boot[k];
+        li.appendChild(el('span', 'dot ' + (now ? 'bad' : past ? 'warn' : 'ok')));
+        li.appendChild(el('span', '', FLAG_TEXT[k]));
+        li.appendChild(el('span', '', now ? 'happening now' : past ? 'happened since boot' : (k === 'under_voltage' ? 'steady' : 'never')));
+        fl.appendChild(li);
+      });
+    } else {
+      fl.appendChild(el('li', 'muted', 'Throttle flags need vcgencmd, which this Pi did not answer.'));
+    }
+    var pk = [['CPU temperature', degF(temp)]];
+    (d.thermal || []).forEach(function (t) { if (t.c !== temp) pk.push([t.name.replace(/[-_]thermal$/, '') + ' sensor', degF(t.c)]); });
+    if (d.firmware) {
+      pk.push(['Core voltage', d.firmware.volts != null ? d.firmware.volts.toFixed(4) + ' V' : null]);
+      pk.push(['Power chip', degF(d.firmware.pmic_temp_c)]);
+      if (thr) pk.push(['Raw throttle code', thr.raw]);
+    }
+    kv('pwr-kv', pk);
+
+    // memory + storage
+    var mrows = [['Memory', mem.used_pct, bytes(mem.used_bytes) + ' / ' + bytes(mem.total_bytes), 'c-mem ' + level(mem.used_pct, 80, 92)]];
+    if (mem.swap_total_bytes) mrows.push(['Swap', mem.swap_used_pct, bytes(mem.swap_used_bytes) + ' / ' + bytes(mem.swap_total_bytes), 'c-mem ' + level(mem.swap_used_pct, 50, 80)]);
+    (d.disks || []).forEach(function (k) {
+      mrows.push([k.label, k.used_pct, bytes(k.total_bytes - k.free_bytes) + ' / ' + bytes(k.total_bytes), 'c-disk ' + level(k.used_pct, 85, 95)]);
+    });
+    bars('mem-bars', mrows);
+
+    // station
+    var sv = $('svcs'); sv.textContent = '';
+    (d.services || []).forEach(function (s) {
+      var li = el('li');
+      li.appendChild(el('span', 'dot ' + (s.state === 'active' ? 'ok' : s.state === 'unknown' ? '' : s.state === 'activating' ? 'warn' : 'bad')));
+      li.appendChild(el('span', '', s.label));
+      li.appendChild(el('span', '', s.state));
+      sv.appendChild(li);
+    });
+    var st = d.station || {};
+    kv('stn-kv', [
+      ['Newest audio clip', st.newest_audio_age_s != null ? ago(st.newest_audio_age_s) : null],
+      ['Detections database', st.db_size_bytes != null ? bytes(st.db_size_bytes) : null],
+      ['Database last written', st.db_modified_age_s != null ? ago(st.db_modified_age_s) : null]
+    ]);
+
+    // network (rates from the change since the last poll)
+    var now = Date.now(), np = [];
+    (d.network || []).forEach(function (n) {
+      var prev = prevNet && prevNet.v[n.name], dt = prevNet ? (now - prevNet.t) / 1000 : 0;
+      var rx = prev && dt > 0 ? Math.max(0, (n.rx_bytes - prev.rx) / dt) : null;
+      var tx = prev && dt > 0 ? Math.max(0, (n.tx_bytes - prev.tx) / dt) : null;
+      var name = n.kind === 'wifi' ? 'Wi-Fi (' + n.name + ')' : 'Wired (' + n.name + ')';
+      np.push([name, n.up ? 'connected' : 'down']);
+      if (n.signal_dbm != null) np.push(['Wi-Fi signal', n.signal_dbm + ' dBm · ' + n.link_quality + '%']);
+      np.push([n.name + ' down / up now', rate(rx) + ' / ' + rate(tx)]);
+      np.push([n.name + ' since boot', bytes(n.rx_bytes) + ' in · ' + bytes(n.tx_bytes) + ' out']);
+    });
+    prevNet = { t: now, v: {} };
+    (d.network || []).forEach(function (n) { prevNet.v[n.name] = { rx: n.rx_bytes, tx: n.tx_bytes }; });
+    kv('net-kv', np);
+
+    // processes
+    var tb = $('procs'); tb.textContent = '';
+    ((d.processes || {}).top || []).forEach(function (p) {
+      var tr = el('tr');
+      tr.appendChild(el('td', '', p.name));
+      tr.appendChild(el('td', 'num', p.cpu_pct.toFixed(1) + '%'));
+      tr.appendChild(el('td', 'num', bytes(p.rss_bytes)));
+      tb.appendChild(tr);
+    });
+
+    // system
+    var bd = d.board || {};
+    kv('sys-kv', [
+      ['Board', bd.model],
+      ['Operating system', bd.os],
+      ['Kernel', bd.kernel],
+      ['Architecture', bd.arch],
+      ['Up for', dur(bd.uptime_s)],
+      ['Last boot', bd.boot ? fmtDate.format(new Date(bd.boot)) : null],
+      ['Running processes', d.processes ? d.processes.count : null]
+    ]);
+
+    $('ps-foot').className = 'ps-foot';
+    $('ps-foot').textContent = 'Updated ' + fmtTime.format(new Date(d.as_of || Date.now())) +
+      (period ? ' · refreshing every ' + period / 1000 + ' s' : ' · paused');
+  }
+
+  function drawSparks() {
+    spark('sp-temp', hist.temp, toF(30), toF(TEMP_HARD), '°', toF(TEMP_SOFT));
+    spark('sp-cpu', hist.cpu, 0, 100, '%', null);
+    var lt = hist.temp[hist.temp.length - 1], lc = hist.cpu[hist.cpu.length - 1];
+    $('sp-temp-v').textContent = lt == null ? '' : lt.toFixed(1) + ' °F · peak ' + Math.max.apply(null, hist.temp).toFixed(1);
+    $('sp-cpu-v').textContent = lc == null ? '' : Math.round(lc) + '% · avg ' +
+      Math.round(hist.cpu.reduce(function (a, b) { return a + b; }, 0) / hist.cpu.length) + '%';
+  }
+
+  // ---------- polling ----------
+  function load() {
+    return fetch(API, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(render)
+      .catch(function (e) {
+        var f = $('ps-foot');
+        f.className = 'ps-foot ps-err';
+        f.textContent = 'Could not reach the Pi (' + e.message + '). Will keep trying.';
+        var pill = $('ps-health');
+        pill.firstChild.className = 'dot bad';
+        pill.lastChild.textContent = 'no answer';
+      });
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!period || document.hidden) return;
+    timer = setTimeout(function () { load().then(schedule); }, period);
+  }
+  document.querySelectorAll('.ps-live button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      period = Number(b.dataset.ms);
+      document.querySelectorAll('.ps-live button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      if (period) load().then(schedule); else { clearTimeout(timer); load(); }
+    });
+  });
+  // Don't poll the Pi from a background tab.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && period) load().then(schedule); else clearTimeout(timer); });
+  var rt;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawSparks, 120); });
+
+  load().then(schedule);
+})();
+</script>
+</body>
+</html>
