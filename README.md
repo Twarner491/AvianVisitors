@@ -256,6 +256,16 @@ THERMOPRO_ARGS=--gpio 27 --units F --print --rtl433 --rtl433-freq 433.92M --rtl4
 
 Use only `--rtl433-freq 433.92M` for 433 MHz sensors alone, or only `--rtl433-freq 915M` for La Crosse alone. Add `--rtl433-rest 120` for longer rests, or `--rtl433-rest 0` to listen all the time. Restart with `sudo systemctl restart avian-thermopro`. To test by hand, stop the service and run `python3 ~/BirdNET-Pi/avian/thermopro/thermopro_rx.py --print --no-gpio --rtl433 --no-write`.
 
+### Using the ESP32 weather receiver instead
+
+An ESP32 receiver (Arduino sketch `tx29u_BreezePro_`, page at `http://weather-rx.local/`) can do the radio work instead of the Pi. It hears the La Crosse TX29U and Breeze Pro, ThermoPro TP-60S, AcuRite 592TXR and AcuRite 00899 rain gauge, and serves `/pibird.json` in the same layout the Pi's receiver writes. Switch the Pi to it once:
+
+```bash
+bash ~/BirdNET-Pi/avian/thermopro/install.sh --esp32
+```
+
+The `avian-thermopro` service then polls `http://weather-rx.local/pibird.json` every 15 seconds, adds the rain gauge from `/json` (turned into rain today, like the Pi's own receiver), and leaves the RXB6 and dongle alone. Later runs of the installer, including after updates, keep this choice. If the Pi cannot resolve `weather-rx.local`, give the receiver's address: `install.sh --esp32 http://192.168.10.x/pibird.json`. Go back to the Pi's own radios with `install.sh --radio`. Test by hand with `python3 ~/BirdNET-Pi/avian/thermopro/esp32_bridge.py --print --once --out /tmp/test.json`.
+
 ### Troubleshooting
 
 - **`[R82XX] PLL not locked!`** at each band switch is normal for R820T dongles and harmless.

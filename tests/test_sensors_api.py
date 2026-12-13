@@ -129,6 +129,19 @@ class SensorsApiTest(unittest.TestCase):
         config = {s['key']: s for s in self.call('config')['sensors']}['lacrosse-3803948']
         self.assertEqual(config['model_name'], 'La Crosse R3')
 
+    def test_esp32_acurite_rain_gauge(self):
+        data = json.loads(self.readings.read_text())
+        data['sensors'].append({'source': 'acurite', 'channel': 'R1234', 'label': 'Rain gauge', 'model': 'Acurite-00899',
+                                'temp_c': None, 'rain_today_mm': 1.27, 'rain_total_mm': 30.48, 'seen': int(time.time())})
+        self.readings.write_text(json.dumps(data))
+        row = {s['key']: s for s in self.call('public')['sensors']}['acurite-R1234']
+        self.assertEqual((row['label'], row['rain_today_mm']), ('Rain gauge', 1.27))
+        config = {s['key']: s for s in self.call('config')['sensors']}['acurite-R1234']
+        self.assertEqual(config['model_name'], 'AcuRite 00899 rain gauge')
+        self.assertTrue(self.post({'action': 'name', 'key': 'acurite-R1234', 'name': 'Garden rain'})['ok'])
+        self.assertEqual(self.labels()['acurite-R1234'], 'Garden rain')
+        self.assertFalse(self.post({'action': 'name', 'key': 'acurite-R', 'name': 'x'})['ok'])
+
     def test_rejects_bad_input(self):
         self.assertFalse(self.post({'action': 'name', 'key': 'acurite-Z', 'name': 'x'})['ok'])
         self.assertFalse(self.post({'action': 'name', 'key': '../etc', 'name': 'x'})['ok'])

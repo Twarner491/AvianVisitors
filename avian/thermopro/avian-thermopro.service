@@ -1,5 +1,5 @@
 [Unit]
-Description=AvianVisitors ThermoPro TX-2 receiver (RXB6 on GPIO)
+Description=__DESCRIPTION__
 After=local-fs.target
 
 [Service]
@@ -9,7 +9,7 @@ SupplementaryGroups=gpio plugdev
 EnvironmentFile=-/etc/avian/thermopro.env
 Environment=LG_WD=/var/lib/avian-thermopro
 WorkingDirectory=/var/lib/avian-thermopro
-ExecStart=/usr/bin/python3 __REPO__/avian/thermopro/thermopro_rx.py $THERMOPRO_ARGS
+ExecStart=__EXEC__
 StateDirectory=avian-thermopro
 StateDirectoryMode=0755
 Restart=always

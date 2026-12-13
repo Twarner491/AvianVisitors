@@ -62,7 +62,7 @@ function sensors_clean_name(mixed $value): string {
 
 function sensors_valid_key(mixed $value): ?string {
     $key = is_string($value) ? $value : '';
-    return preg_match('/^(thermopro-[123]|acurite-[ABC]|lacrosse-\d{1,9})$/', $key) === 1 ? $key : null;
+    return preg_match('/^(thermopro-[123]|acurite-[ABC]|acurite-R\d{1,5}|lacrosse-\d{1,9})$/', $key) === 1 ? $key : null;
 }
 
 function sensors_source(mixed $value): string {
@@ -78,6 +78,8 @@ function sensors_source_name(string $source): string {
 // "LaCrosse-BreezePro" -> "La Crosse BreezePro", for Settings.
 function sensors_model_label(string $source, string $model): string {
     $model = sensors_clean_name($model);
+    // AcuRite 00899 rain gauge from the ESP32 weather receiver.
+    if ($source === 'acurite' && $model === 'Acurite-00899') return 'AcuRite 00899 rain gauge';
     if ($source === 'lacrosse' && str_starts_with($model, 'LaCrosse-')) {
         return 'La Crosse ' . substr($model, strlen('LaCrosse-'));
     }
