@@ -22,6 +22,7 @@ import re
 import statistics
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime
 
@@ -53,6 +54,8 @@ DEFAULTS = {
     "shoot_title": None, "shoot_subtitle": None,
     "shoot_headline_px": 42, "shoot_eyebrow_px": 18, "shoot_lowercase": False,
     "shoot_mat": 0.04, "shoot_small_floor": 0.04, "shoot_count_exp": 0.65,
+    "shoot_style": "collage",  # or "spotlight": one bird at a time
+    "shoot_caption": "", "shoot_footnote": "",  # lines under the spotlight bird
     "bird_names": False,
     "mat": 0.0,             # extra global shrink of the content inside the A5 opening
     "opening": 0.7071,      # opening height as a panel fraction; 0.7071 preserves A5
@@ -61,6 +64,7 @@ DEFAULTS = {
     "panel": "",            # "el133uf1" forces the 13.3" driver if auto() fails
     "quiet_start": 0, "quiet_end": 0,    # 0/0 = no quiet hours
     "heal_hours": 24,
+    "spotlight_minutes": 30,  # how long each bird holds the spotlight
     "state": "~/.birdframe/state.json",
     "cache": "~/.birdframe",
     "bundle_root": "~/.birdframe/bundles",
@@ -148,6 +152,116 @@ def fetch_species(cfg, auth=None, drawable=None):
             **inventory,
         )
     return fetch_recent(cfg["base_url"], cfg["hours"], cfg["timeout"], auth)
+
+
+# --- spotlight --------------------------------------------------------------
+SHOOT_STYLES = ("collage", "spotlight")
+SHOOT_TEXT = ("shoot_title", "shoot_subtitle", "shoot_caption", "shoot_footnote")
+BIRD_FACTS = ("name", "scientific_name", "about", "last_heard")
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+# A sentence ends at . ! or ?, optionally closed by a quote or bracket, before
+# a capital or digit; "U.S. and" stays whole. The same rule as wiki.php.
+SENTENCE_BREAK = re.compile(r"""(?:(?<=[.!?])|(?<=[.!?]["”’')\]]))\s+(?=["“‘'(]?[A-Z0-9])""")
+
+
+def placeholders(cfg):
+    return {fact for key in SHOOT_TEXT for fact in PLACEHOLDER.findall(cfg[key] or "")}
+
+
+def spotlight_period(cfg):
+    """Seconds each bird holds the spotlight; 0 when the style is the collage."""
+    if cfg["shoot_style"] not in SHOOT_STYLES:
+        raise ValueError('shoot_style must be "collage" or "spotlight"')
+    used = placeholders(cfg)
+    if cfg["shoot_style"] == "collage":
+        if used & set(BIRD_FACTS):
+            raise ValueError('bird placeholders in the shoot_ text need shoot_style = "spotlight"')
+        return 0
+    if used - set(BIRD_FACTS):
+        raise ValueError("unknown placeholder: " + ", ".join(sorted(used - set(BIRD_FACTS))))
+    if not (cfg.get("species_source") == "birdweather" or cfg["shoot"]):
+        raise ValueError("spotlight requires local or BirdWeather render mode")
+    minutes = cfg["spotlight_minutes"]
+    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
+        raise ValueError("spotlight_minutes must be a positive number of minutes")
+    return minutes * 60
+
+
+def spotlight(species, now, period):
+    """The bird whose turn it is, or every species when period is 0. Each
+    species in the window takes a turn, in name order, so the rotation is the
+    same across restarts."""
+    if not period or not species:
+        return species
+    turns = sorted(species, key=lambda s: slugify(s["sci"]))
+    return [turns[int(now // period) % len(turns)]]
+
+
+def first_sentence(text):
+    text = " ".join(text.split())
+    return SENTENCE_BREAK.split(text, 1)[0]
+
+
+def bird_about(cfg, sci):
+    """One sentence about the bird from its Wikipedia lead: through the mic's
+    wiki.php in local mode, or Wikipedia directly in BirdWeather mode. None if
+    neither answers, so the frame still draws the bird and its name."""
+    if cfg.get("species_source") == "birdweather":
+        url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(sci.replace(" ", "_"))
+        auth = None
+    else:
+        url = f"{cfg['base_url'].rstrip('/')}/avian/api/wiki.php?format=6&sci={urllib.parse.quote(sci)}"
+        auth = _auth(cfg)
+    req = urllib.request.Request(url, headers={"User-Agent": "AvianVisitors-frame/1.0"})
+    if auth:
+        req.add_header("Authorization", auth)
+    try:
+        with urllib.request.urlopen(req, timeout=cfg["timeout"]) as r:
+            data = json.loads(r.read(1_000_000))
+        lead = (data.get("paragraphs") or [data.get("extract") or ""])[0]
+    except Exception as e:
+        print(f"bird sentence unavailable: {e}", file=sys.stderr)
+        return None
+    return first_sentence(lead) or None
+
+
+def last_heard(seen, now):
+    """When the mic last heard the bird, from the recent API's station-local
+    last_seen: "Last heard today at 7:42 AM". A date stays true for as long as
+    the spotlight holds, where "4 minutes ago" would not. None without a time."""
+    try:
+        when = datetime.strptime(seen, "%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return None
+    days = (now.date() - when.date()).days
+    clock = f"{when:%I:%M %p}".lstrip("0")
+    if days == 0:
+        return f"Last heard today at {clock}"
+    if days == 1:
+        return f"Last heard yesterday at {clock}"
+    return f"Last heard {when:%b} {when.day}"
+
+
+def spotlight_text(cfg, bird):
+    """The shoot_ text lines with the bird's facts filled in. A line that needs
+    a fact nobody has is left empty."""
+    facts = {
+        "name": bird.get("com") or bird["sci"],
+        "scientific_name": bird["sci"],
+        "last_heard": last_heard(bird.get("last_seen"), datetime.now()),
+    }
+    if "about" in placeholders(cfg):
+        facts["about"] = bird_about(cfg, bird["sci"])
+
+    def fill(line):
+        if line is None:
+            return None
+        if not all(facts[fact] for fact in PLACEHOLDER.findall(line)):
+            return ""
+        return PLACEHOLDER.sub(lambda match: facts[match[1]], line)
+
+    return [fill(cfg[key]) for key in SHOOT_TEXT]
 
 
 # --- image ------------------------------------------------------------------
@@ -288,6 +402,33 @@ def mat_and_center(img, mat, opening):
     return canvas
 
 
+# The spotlight sets its text in a column this share of the capture wide, in
+# a taller collage box than the mixed collage uses, and spans that column across the opening less a half-inch margin (75 px at the
+# 13.3" panel's 150 ppi).
+SPOTLIGHT_COLUMN, SPOTLIGHT_COLLAGE_VH, SPOTLIGHT_MARGIN = 0.8, 74, 75
+
+
+def place_spotlight(img, mat, opening):
+    """Keep the page's own layout for the spotlight: scale it so the
+    text column fills the opening less the margin, shrinking further only if
+    it would run too tall, and centre it."""
+    img = img.convert("RGB")
+    paper = _paper(img)
+    mask = ImageChops.difference(img, Image.new("RGB", img.size, paper))
+    full = mask.convert("L").point(lambda p: 255 if p > 34 else 0).getbbox()
+    if not full:
+        return img
+    box_w, box_h = opening_size(opening)
+    room_w = box_w * (1 - mat) - 2 * SPOTLIGHT_MARGIN
+    room_h = box_h * (1 - mat) - 2 * SPOTLIGHT_MARGIN
+    block = img.crop((0, full[1], img.width, full[3]))  # full width keeps the page's centring
+    s = min(room_w / (img.width * SPOTLIGHT_COLUMN), room_h / block.height)
+    block = block.resize((max(1, round(block.width * s)), max(1, round(block.height * s))), Image.LANCZOS)
+    canvas = Image.new("RGB", (PANEL_W, PANEL_H), paper)
+    canvas.paste(block, ((PANEL_W - block.width) // 2, (PANEL_H - block.height) // 2))
+    return canvas
+
+
 def quantize_spectra6(img):
     pal = Image.new("P", (1, 1))
     flat = [c for ink in SPECTRA6 for c in ink]
@@ -374,6 +515,18 @@ def obtain_image(cfg, species=None, bundle=None, *, capture=None):
             "bundle_assets": bundle.assets_response,
         }
     )
+    only = None
+    look = {"title": cfg["shoot_title"], "subtitle": cfg["shoot_subtitle"], "bird_names": cfg["bird_names"]}
+    if cfg["shoot_style"] == "spotlight":
+        if species is None:  # never fall back to the collage mid-rotation
+            raise ValueError("spotlight needs the current species list")
+        only = {s["sci"] for s in species}
+        if species:
+            title, subtitle, caption, footnote = spotlight_text(cfg, species[0])
+            look.update(title=title, subtitle=subtitle, collage_vh=SPOTLIGHT_COLLAGE_VH,
+                        spotlight={"caption": caption, "footnote": footnote, "column": SPOTLIGHT_COLUMN})
+        else:  # no bird to fill the lines: the empty page keeps its own titles
+            look.update(title=None, subtitle=None)
     if cfg.get("species_source") == "birdweather":
         from shoot import shoot_birdweather
         if species is None:  # gate skipped (--no-signature): fetch the list to render
@@ -384,20 +537,18 @@ def obtain_image(cfg, species=None, bundle=None, *, capture=None):
             )
         out = os.path.join(os.path.expanduser(cfg["cache"]), "frame.png")
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        shoot_birdweather(out, species, title=cfg["shoot_title"], subtitle=cfg["shoot_subtitle"],
-                          timeout_ms=cfg["timeout"] * 1000, bird_names=cfg["bird_names"],
-                          capture=capture, **bundle_options)
+        shoot_birdweather(out, species, timeout_ms=cfg["timeout"] * 1000,
+                          capture=capture, **look, **bundle_options)
         return Image.open(out).convert("RGB")
     if cfg["shoot"]:
         from shoot import shoot
         out = os.path.join(os.path.expanduser(cfg["cache"]), "shot.png")
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        shoot(cfg["base_url"], out, title=cfg["shoot_title"], subtitle=cfg["shoot_subtitle"],
-              headline_px=cfg["shoot_headline_px"], eyebrow_px=cfg["shoot_eyebrow_px"],
+        shoot(cfg["base_url"], out, headline_px=cfg["shoot_headline_px"], eyebrow_px=cfg["shoot_eyebrow_px"],
               lowercase=cfg["shoot_lowercase"], mat=cfg["shoot_mat"],
               small_floor=cfg["shoot_small_floor"], count_exp=cfg["shoot_count_exp"], timeout_ms=cfg["timeout"] * 1000,
               user=cfg["basic_user"], password=cfg["basic_pass"], window_hours=cfg["hours"],
-              bird_names=cfg["bird_names"], capture=capture, **bundle_options)
+              only=only, capture=capture, **look, **bundle_options)
         return Image.open(out).convert("RGB")
     if bundle is not None:
         raise ValueError(
@@ -426,13 +577,19 @@ def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
     except Exception as error:
         print(f"active bundle validation failed: {error}", file=sys.stderr)
         return False
-    if use_signature:
+    try:
+        period = spotlight_period(cfg)
+    except ValueError as error:
+        print(f"invalid config: {error}", file=sys.stderr)
+        return False
+    if use_signature or period:
         try:
             species = fetch_species(
                 cfg,
                 _auth(cfg),
                 drawable=None if bundle is None else bundle.drawable_slugs,
             )
+            species = spotlight(species, now, period)
             scope = birdweather_signature_scope(cfg) if cfg.get("species_source") == "birdweather" else ""
             sig = signature(species, scope)
             if bundle is not None:
@@ -465,7 +622,8 @@ def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
     except Exception as e:
         print(f"could not get image: {e}", file=sys.stderr)  # keep last panel image
         return False
-    img = mat_and_center(img, cfg["mat"], cfg["opening"])
+    place = place_spotlight if period and species else mat_and_center
+    img = place(img, cfg["mat"], cfg["opening"])
     if preview:
         out = quantize_spectra6(img)
         if mat_box:

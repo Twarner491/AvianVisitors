@@ -346,6 +346,19 @@ def test_labels_off_and_empty_nest_keep_dimensions(shooter, station, tmp_path, d
         assert image.mode == "RGB"
 
 
+@pytest.mark.parametrize("caption", ["", "A crow.", "A large passerine bird. " * 25])
+def test_spotlight_text_stays_on_the_page(shooter, station, tmp_path, caption):
+    url, _started, state, _bird = station
+    state.update(release_after=0)
+    output = tmp_path / "shot.png"
+    shooter.shoot(url, str(output), title="Corvus", subtitle="American Crow", collage_vh=74, timeout_ms=10000,
+                  spotlight={"caption": caption, "footnote": "Last heard today", "column": 0.8})
+    with Image.open(output) as image:
+        paper = image.getpixel((0, 0))
+        edges = [image.crop((0, y, image.width, y + 8)).getcolors() for y in (0, image.height - 8)]
+    assert edges == [[(1200 * 8, paper)]] * 2
+
+
 @pytest.mark.parametrize("local", [False, True])
 def test_birdweather_existing_cutout_routes_are_preserved(shooter, station, tmp_path, local):
     url, _started, state, bird = station
