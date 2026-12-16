@@ -88,6 +88,18 @@ Set `shoot_title = ""` in `~/.birdframe/config.toml` if you want to hide only th
 
 For an `--image-url` frame, the command adds `labels=1` or `labels=0` to the source URL. The source must honor that setting; otherwise its image will not change.
 
+To show one bird at a time instead of the collage, set these in `~/.birdframe/config.toml`, replacing any that are already there:
+
+```toml
+shoot_style = "spotlight"
+shoot_title = "{scientific_name}"
+shoot_subtitle = "{name}"
+shoot_caption = "{about}"
+shoot_footnote = "{last_heard}"
+```
+
+Every bird in the window takes a turn of `spotlight_minutes` (30 by default), in name order. The timer checks every 15 minutes, so use 15 or more. `{about}` is one sentence from Wikipedia, and `{last_heard}` is when the mic last heard the bird; BirdWeather has no such time, so that line is left out there. The text settings also take plain text, so `shoot_title = "Avian Visitors"` works in both styles. `bird_names` adds the handwritten label in both. Spotlight works in local and BirdWeather modes.
+
 When updating a paired mic and frame, update both. The frame waits for the mic's collage to finish loading before capturing it. An older mic frontend cannot confirm this, so the frame keeps its previous image and logs an update reminder. Capture now requires Pillow as well as Playwright, including standalone `shoot.py` use.
 
 Update the mic through **Tools > Pull latest**. On the frame Pi, pull the update and request a fresh capture:
