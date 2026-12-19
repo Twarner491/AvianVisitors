@@ -742,6 +742,11 @@ cat >"$temp" <<EOF
 http:// {
 ${site_overlay_import}  root * $AVIAN_EXTRACTED_ROOT
 
+  # Ask search engines not to list any page, image, recording or API
+  # response from this station. Google, Bing and DuckDuckGo honor it, but it
+  # is a request, not access control: use basic_auth to keep people out.
+  header X-Robots-Tag "noindex, nofollow"
+
   @shell path / /index.html
   header @shell Cache-Control "no-store"
   header @shell Referrer-Policy "no-referrer"

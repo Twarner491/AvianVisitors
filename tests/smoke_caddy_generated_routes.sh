@@ -454,6 +454,11 @@ printf '%s\n' "$shell_headers" | tr -d '\r' | grep -Fqi 'Cache-Control: no-store
   || fail "saved-view shell response was cacheable"
 printf '%s\n' "$shell_headers" | tr -d '\r' | grep -Fqi 'Referrer-Policy: no-referrer' \
   || fail "saved-view shell response could leak its capability in a referrer"
+printf '%s\n' "$shell_headers" | tr -d '\r' | grep -Fqi 'X-Robots-Tag: noindex, nofollow' \
+  || fail "shell response did not ask search engines to skip indexing"
+curl -sS -D - -o /dev/null http://127.0.0.1/avian/private.txt | tr -d '\r' \
+  | grep -Fqi 'X-Robots-Tag: noindex, nofollow' \
+  || fail "404 responses did not carry the noindex header"
 [ "$(code http://127.0.0.1/Processed/good.mp3)" = 200 ] \
   || fail "trusted mode did not serve a recording"
 [ "$(code http://127.0.0.1/Processed/x/)" = 404 ] \
