@@ -94,7 +94,11 @@
      view changes - only its text fades when the new view's title differs
      from the current one. */
   .stage {
-    position: fixed; inset: 0; overflow: hidden;
+    /* overflow: hidden still lets the browser scroll this box sideways when
+       focus() or scrollIntoView() targets something in an off-screen view,
+       which left the sliding views offset (cut off, next view peeking in).
+       clip forbids all scrolling; hidden stays as the fallback. */
+    position: fixed; inset: 0; overflow: hidden; overflow: clip;
     display: flex; flex-direction: column;
   }
   .static-head {

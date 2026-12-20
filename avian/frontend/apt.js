@@ -93,6 +93,17 @@
   var slider = document.getElementById('slider');
   var btns = [].slice.call(slider.querySelectorAll('button'));
   var winPick = document.getElementById('winPick');
+  // The views slide with a transform, so their scroll containers must never
+  // be scrolled sideways. Browsers do that anyway when focus() or
+  // scrollIntoView() lands on something outside the visible view, leaving
+  // every view shifted left. Snap any such offset back to zero.
+  var viewsStage = views.parentElement;
+  function resetSideScroll() {
+    if (viewsStage && viewsStage.scrollLeft) viewsStage.scrollLeft = 0;
+    if (views.scrollLeft) views.scrollLeft = 0;
+  }
+  if (viewsStage) viewsStage.addEventListener('scroll', resetSideScroll, { passive: true });
+  views.addEventListener('scroll', resetSideScroll, { passive: true });
 
   // Each view's title text. The shared static-head shows one of these
   // based on the current view; identical adjacent values mean the title
@@ -175,6 +186,7 @@
     var switching = (i !== currentView);
     currentView = i;
     if (options.persist !== false) writeLS(VIEW_STORAGE_KEY, String(i));
+    resetSideScroll();
     views.style.transform = 'translateX(-' + (i * 100) + '%)';
     btns.forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
     // Lets the stylesheet lift the bottom menu over the More view's
@@ -4927,7 +4939,7 @@
     renderStatsCalendar();
     requestAnimationFrame(function () {
       var target = document.querySelector('#statsCalendarDays [data-date="' + date + '"]');
-      if (target && !target.disabled) target.focus();
+      if (target && !target.disabled) target.focus({ preventScroll: true });
     });
   }
   function renderHourly() {
@@ -9438,7 +9450,8 @@
       card.setAttribute('data-active', 'true');
       card.setAttribute('data-pulse', 'true');
       setTimeout(function () { card.removeAttribute('data-pulse'); }, 520);
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // inline: 'nearest' plus the side-scroll guard keep this vertical-only.
+      card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     })();
   }
 
