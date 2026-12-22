@@ -80,6 +80,24 @@ foreach ($disabled['bind'] as $key => $value) {
 }
 $row = $statement->execute()->fetchArray(SQLITE3_ASSOC);
 checkMidnight((int)($row['n'] ?? 0) === 3, 'disabled rolling query keeps its exclusive lower bound');
+
+// The window must be answerable from the (Date, Time) index, not a full scan.
+$db->exec('CREATE INDEX detections_Date_Time ON detections (Date, Time)');
+foreach (['clamped' => $clamped, 'rolling' => $disabled] as $name => $window) {
+    $plan = $db->prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) FROM detections WHERE '.$window['where']);
+    foreach ($window['bind'] as $key => $value) {
+        $plan->bindValue($key, $value, SQLITE3_TEXT);
+    }
+    $details = [];
+    $planRows = $plan->execute();
+    while ($planRow = $planRows->fetchArray(SQLITE3_ASSOC)) {
+        $details[] = (string)($planRow['detail'] ?? '');
+    }
+    checkMidnight(
+        (bool)preg_grep('/USING (COVERING )?INDEX detections_Date_Time/', $details),
+        "$name window query uses the Date/Time index"
+    );
+}
 $db->close();
 
 echo "midnight reset tests passed ({$checks} checks)\n";
