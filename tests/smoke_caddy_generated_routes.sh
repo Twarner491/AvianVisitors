@@ -454,6 +454,15 @@ printf '%s\n' "$shell_headers" | tr -d '\r' | grep -Fqi 'Cache-Control: no-store
   || fail "saved-view shell response was cacheable"
 printf '%s\n' "$shell_headers" | tr -d '\r' | grep -Fqi 'Referrer-Policy: no-referrer' \
   || fail "saved-view shell response could leak its capability in a referrer"
+# Text is compressed when the client accepts it (Caddy skips bodies under 512 bytes).
+for _ in $(seq 64); do printf '{"species":"Carolina Wren"},'; done >"$site/By_Date/compress.json"
+curl -sS -D - -o /dev/null -H 'Accept-Encoding: gzip' http://127.0.0.1/By_Date/compress.json \
+  | tr -d '\r' | grep -Fqi 'Content-Encoding: gzip' \
+  || fail "text response was not compressed"
+curl -sS -D - -o /dev/null -H 'Accept-Encoding: gzip' http://127.0.0.1/Processed/good.mp3 \
+  | tr -d '\r' | grep -Fqi 'Content-Encoding:' \
+  && fail "recording was re-encoded"
+rm -f "$site/By_Date/compress.json"
 [ "$(code http://127.0.0.1/Processed/good.mp3)" = 200 ] \
   || fail "trusted mode did not serve a recording"
 [ "$(code http://127.0.0.1/Processed/x/)" = 404 ] \
