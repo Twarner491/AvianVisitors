@@ -262,6 +262,18 @@ class FrameBundleRuntimeTests(unittest.TestCase):
     def test_vendored_catalog_uses_install_payloads_and_rejects_discovery_urls(self) -> None:
         catalog = bundle_runtime._vendor_catalog()
         expected = {
+            "official-japanese-woodblock-ca": (
+                "d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3",
+                228936,
+            ),
+            "official-japanese-woodblock-us": (
+                "2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf",
+                383770,
+            ),
+            "official-japanese-woodblock-mx": (
+                "d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131",
+                365241,
+            ),
             "official-birds-of-america": (
                 "f367d5fa8c80aa2296dcf3750313d9b65b409a59135d203ac2ba6bd08a220847",
                 175796,

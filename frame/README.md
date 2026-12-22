@@ -103,7 +103,7 @@ Slow, incomplete, or corrupt artwork and a changing collage leave the last good 
 
 ### Change the illustration bundle
 
-After SSHing into the frame, copy a bundle ID from [avianvisitors.com/bundles](https://avianvisitors.com/bundles) and run:
+At [avianvisitors.com/bundles](https://avianvisitors.com/bundles), select a region and copy the command to run over SSH. For Japanese Woodblock, use `official-japanese-woodblock-ca` (Canada), `official-japanese-woodblock-us` (United States) or `official-japanese-woodblock-mx` (Mexico).
 
 ```bash
 sudo avian-bundle use '<BUNDLE_ID>'
