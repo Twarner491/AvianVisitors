@@ -1,7 +1,7 @@
 {
   "format": "avian-visitors-frame-bundle-catalog",
   "format_version": 1,
-  "updated": "2026-10-12",
+  "updated": "2026-12-22",
   "object_base_url": "https://avianvisitors.com/api/bundles/objects/",
   "packs": [
     {
@@ -36,6 +36,39 @@
       },
       "name": "Birds of America",
       "version": "1.0.0"
+    },
+    {
+      "id": "official-japanese-woodblock-ca",
+      "name": "Japanese Woodblock - Canada",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3",
+        "bytes": 228936,
+        "url": "https://avianvisitors.com/api/bundles/manifests/d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-japanese-woodblock-us",
+      "name": "Japanese Woodblock - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf",
+        "bytes": 383770,
+        "url": "https://avianvisitors.com/api/bundles/manifests/2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-japanese-woodblock-mx",
+      "name": "Japanese Woodblock - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131",
+        "bytes": 365241,
+        "url": "https://avianvisitors.com/api/bundles/manifests/d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131.json"
+      },
+      "availability": "installable"
     }
   ]
 }

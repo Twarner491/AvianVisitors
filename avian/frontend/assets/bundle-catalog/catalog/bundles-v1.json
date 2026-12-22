@@ -1,35 +1,21 @@
 {
   "format": "avian-visitors-bundle-catalog",
   "format_version": 1,
-  "updated": "2026-10-12",
+  "updated": "2026-12-22",
   "object_base_url": "https://avianvisitors.com/api/bundles/objects/",
   "packs": [
     {
-      "id": "official-western-us-woodblock",
+      "id": "official-japanese-woodblock-ca",
+      "name": "Japanese Woodblock - Canada",
       "version": "1.0.0",
-      "name": "Japanese Woodblock",
-      "description": "The original hand-reviewed Avian Visitors illustration set.",
-      "creator": "Avian Visitors",
-      "repository_url": "https://github.com/Twarner491/AvianVisitors",
-      "coverage": {
-        "label": "Western North America",
-        "group": "North America",
-        "region_codes": [
-          "US-AZ",
-          "US-CA",
-          "US-CO",
-          "US-ID",
-          "US-MT",
-          "US-NV",
-          "US-NM",
-          "US-OR",
-          "US-UT",
-          "US-WA",
-          "US-WY",
-          "CA-AB",
-          "CA-BC"
-        ]
+      "manifest": {
+        "sha256": "d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3",
+        "bytes": 228936,
+        "url": "https://avianvisitors.com/api/bundles/manifests/d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3.json"
       },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
       "style": {
         "id": "japanese-woodblock",
         "name": "Japanese Woodblock",
@@ -45,22 +31,87 @@
           "woodblock"
         ]
       },
-      "search_terms": [
-        "western united states",
-        "western canada",
-        "west coast"
-      ],
-      "species_count": 333,
-      "license": "CC-BY-NC-SA-4.0",
-      "archive_bytes": 438672342,
+      "description": "Choose Canada, the United States or Mexico to get perched and flying illustrations for your region.",
       "review": "official",
-      "availability": "installable",
-      "local_id": "woodblock",
-      "manifest": {
-        "url": "https://avianvisitors.com/api/bundles/manifests/31fcb450f517acb2ea26b1c559cc3aad1696f583587209bd2a43058d8e6803e1.json",
-        "sha256": "31fcb450f517acb2ea26b1c559cc3aad1696f583587209bd2a43058d8e6803e1"
+      "archive_bytes": 325346704,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 404,
+      "coverage": {
+        "group": "North America",
+        "label": "Canada",
+        "region_codes": [
+          "CA"
+        ]
       },
+      "previews": [
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-0.png",
+          "common_name": "Steller's Jay",
+          "scientific_name": "Cyanocitta stelleri"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-1.png",
+          "common_name": "Anna's Hummingbird",
+          "scientific_name": "Calypte anna"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-2.png",
+          "common_name": "Great Blue Heron",
+          "scientific_name": "Ardea herodias"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-3.png",
+          "common_name": "Western Tanager",
+          "scientific_name": "Piranga ludoviciana"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-4.png",
+          "common_name": "Northern Flicker",
+          "scientific_name": "Colaptes auratus"
+        }
+      ],
       "preview_url": "/assets/bundle-catalog/bundle-previews/woodblock-corvus-brachyrhynchos.png",
+      "source_url": "https://avianvisitors.com/bundles/assets/credits/official-japanese-woodblock-ca.md"
+    },
+    {
+      "id": "official-japanese-woodblock-us",
+      "name": "Japanese Woodblock - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf",
+        "bytes": 383770,
+        "url": "https://avianvisitors.com/api/bundles/manifests/2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "id": "japanese-woodblock",
+        "name": "Japanese Woodblock",
+        "category": "Traditional",
+        "tags": [
+          "calm",
+          "classic",
+          "ink",
+          "japanese",
+          "minimal",
+          "printmaking",
+          "quiet",
+          "woodblock"
+        ]
+      },
+      "description": "Choose Canada, the United States or Mexico to get perched and flying illustrations for your region.",
+      "review": "official",
+      "archive_bytes": 573866108,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 676,
+      "coverage": {
+        "group": "North America",
+        "label": "United States",
+        "region_codes": [
+          "US"
+        ]
+      },
       "previews": [
         {
           "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-0.png",
@@ -92,30 +143,146 @@
           "common_name": "Barn Owl",
           "scientific_name": "Tyto alba"
         }
-      ]
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/woodblock-corvus-brachyrhynchos.png",
+      "source_url": "https://avianvisitors.com/bundles/assets/credits/official-japanese-woodblock-us.md"
+    },
+    {
+      "id": "official-japanese-woodblock-mx",
+      "name": "Japanese Woodblock - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131",
+        "bytes": 365241,
+        "url": "https://avianvisitors.com/api/bundles/manifests/d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "id": "japanese-woodblock",
+        "name": "Japanese Woodblock",
+        "category": "Traditional",
+        "tags": [
+          "calm",
+          "classic",
+          "ink",
+          "japanese",
+          "minimal",
+          "printmaking",
+          "quiet",
+          "woodblock"
+        ]
+      },
+      "description": "Choose Canada, the United States or Mexico to get perched and flying illustrations for your region.",
+      "review": "official",
+      "archive_bytes": 536058054,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 642,
+      "coverage": {
+        "group": "North America",
+        "label": "Mexico",
+        "region_codes": [
+          "MX"
+        ]
+      },
+      "previews": [
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-0.png",
+          "common_name": "Steller's Jay",
+          "scientific_name": "Cyanocitta stelleri"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-1.png",
+          "common_name": "Anna's Hummingbird",
+          "scientific_name": "Calypte anna"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-2.png",
+          "common_name": "Great Blue Heron",
+          "scientific_name": "Ardea herodias"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-3.png",
+          "common_name": "Western Tanager",
+          "scientific_name": "Piranga ludoviciana"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-4.png",
+          "common_name": "Northern Flicker",
+          "scientific_name": "Colaptes auratus"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-woodblock-5.png",
+          "common_name": "Barn Owl",
+          "scientific_name": "Tyto alba"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/woodblock-corvus-brachyrhynchos.png",
+      "source_url": "https://avianvisitors.com/bundles/assets/credits/official-japanese-woodblock-mx.md"
     },
     {
       "id": "official-western-us-impressionist",
       "version": "1.0.0",
       "name": "Evolutionary Impressionist",
-      "description": "333 species for Western North America.",
+      "description": "333 species for the United States and western Canada.",
       "creator": "Avian Visitors",
       "repository_url": "https://github.com/Twarner491/AvianVisitors",
       "coverage": {
-        "label": "Western North America",
+        "label": "United States and western Canada",
         "group": "North America",
         "region_codes": [
+          "US-AL",
+          "US-AK",
           "US-AZ",
+          "US-AR",
           "US-CA",
           "US-CO",
+          "US-CT",
+          "US-DE",
+          "US-FL",
+          "US-GA",
+          "US-HI",
           "US-ID",
+          "US-IL",
+          "US-IN",
+          "US-IA",
+          "US-KS",
+          "US-KY",
+          "US-LA",
+          "US-ME",
+          "US-MD",
+          "US-MA",
+          "US-MI",
+          "US-MN",
+          "US-MS",
+          "US-MO",
           "US-MT",
+          "US-NE",
           "US-NV",
+          "US-NH",
+          "US-NJ",
           "US-NM",
+          "US-NY",
+          "US-NC",
+          "US-ND",
+          "US-OH",
+          "US-OK",
           "US-OR",
+          "US-PA",
+          "US-RI",
+          "US-SC",
+          "US-SD",
+          "US-TN",
+          "US-TX",
           "US-UT",
+          "US-VT",
+          "US-VA",
           "US-WA",
+          "US-WV",
+          "US-WI",
           "US-WY",
+          "US-DC",
           "CA-AB",
           "CA-BC"
         ]
@@ -136,9 +303,10 @@
         ]
       },
       "search_terms": [
-        "western united states",
+        "united states",
         "western canada",
-        "west coast"
+        "west coast",
+        "east coast"
       ],
       "species_count": 333,
       "license": "CC-BY-NC-SA-4.0",

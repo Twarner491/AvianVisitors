@@ -15,7 +15,7 @@ CATALOG = Path(__file__).resolve().parents[1] / "avian/frontend/assets/bundle-ca
 def catalog_page(request):
     catalog = json.loads((CATALOG / "catalog/bundles-v1.json").read_text())
     community = {**catalog, "packs": []}
-    original = next(pack for pack in catalog["packs"] if pack["id"] == "official-western-us-woodblock")
+    original = next(pack for pack in catalog["packs"] if pack["id"] == "official-japanese-woodblock-us")
     for region, code in [("Germany", "DE"), ("Iberia", "ES")]:
         pack = deepcopy(original)
         pack.update(id="community-test-" + region.lower(), review="community", contributor="test",
@@ -42,10 +42,20 @@ def catalog_page(request):
             page.goto("https://catalog.test/assets/bundle-catalog/index.html")
             page.get_by_role("button", name="Japanese Woodblock Official", exact=True).click()
             panel = page.locator("#style-panel-japanese-woodblock")
-            pw.expect(panel.locator(".bundle-region-check")).to_have_count(3)
+            pw.expect(panel.locator(".bundle-region-check")).to_have_count(5)
             yield page, panel
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("label,code", [("Canada", "ca"), ("United States", "us"), ("Mexico", "mx")])
+def test_official_country_command(catalog_page, label, code):
+    page, panel = catalog_page
+    panel.locator(".bundle-command-trigger").click()
+    panel.get_by_role("checkbox", name=label, exact=True).check()
+    expected = f"sudo avian-bundle use 'official-japanese-woodblock-{code}'"
+    pw.expect(panel.get_by_role("dialog", name="Install command").locator("code")).to_have_text(expected)
+    assert page.evaluate("navigator.clipboard.readText()") == expected
 
 
 @pytest.mark.parametrize("keyboard", [False, True])
