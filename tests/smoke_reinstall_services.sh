@@ -22,7 +22,7 @@ station_user=birdrefresh
 station_home=$test_root/home
 repo=$station_home/BirdNET-Pi
 webroot=$station_home/BirdSongs/Extracted
-official=https://github.com/Twarner491/AvianVisitors.git
+official=https://github.com/white111/AvianVisitors_Weather.git
 official_remote=$test_root/official.git
 rm -rf "$test_root"
 mkdir -p "$repo/scripts" "$repo/avian/frontend/fonts" "$repo/avian/frontend/assets" \
@@ -63,6 +63,7 @@ EOF
 
 for frontend_file in \
   index.html styles.css bundles.css bundle-ui.js apt.js masks.json dims.json nest.webp nest-eggs.webp \
+  nest.png nest-eggs.png styles.legacy.css ipad.css compat.js \
   stamps.css stamps.js stamp-batch-root.css stamp-batch-root.js \
   stamp-batch-a.css stamp-batch-a.js stamp-batch-b.css stamp-batch-b.js \
   stamp-batch-c.css stamp-batch-c.js grain.png stats-press.png; do
@@ -658,6 +659,7 @@ fi
 
 for target in \
   avian index.html styles.css bundles.css bundle-ui.js apt.js masks.json dims.json nest.webp nest-eggs.webp \
+  nest.png nest-eggs.png styles.legacy.css ipad.css compat.js \
   stamps.css stamps.js stamp-batch-root.css stamp-batch-root.js \
   stamp-batch-a.css stamp-batch-a.js stamp-batch-b.css stamp-batch-b.js \
   stamp-batch-c.css stamp-batch-c.js grain.png stats-press.png fonts assets \
