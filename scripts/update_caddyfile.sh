@@ -742,6 +742,11 @@ cat >"$temp" <<EOF
 http:// {
 ${site_overlay_import}  root * $AVIAN_EXTRACTED_ROOT
 
+  # Ask search engines not to list any page, image, recording or API
+  # response from this station. Google, Bing and DuckDuckGo honor it, but it
+  # is a request, not access control: use basic_auth to keep people out.
+  header X-Robots-Tag "noindex, nofollow"
+
   @shell path / /index.html
   header @shell Cache-Control "no-store"
   header @shell Referrer-Policy "no-referrer"
@@ -821,7 +826,7 @@ $legacy_handles
   # existing checkout during an update, including their source text.
   @unknownAvianApi {
     path /avian/api/*
-    not path /avian/api/archive.php /avian/api/birdnet-api.php /avian/api/birdnet-status.php /avian/api/birdweather.php /avian/api/bundle-assets.php /avian/api/bundle-preview.php /avian/api/bundle-species.php /avian/api/bundles.php /avian/api/config.php /avian/api/cutout.php /avian/api/educator-audio-check.php /avian/api/educator-audio.php /avian/api/educators.php /avian/api/export.php /avian/api/generate.php /avian/api/maintenance.php /avian/api/mark-incorrect.php /avian/api/menu.php /avian/api/recording.php /avian/api/spectrogram.php /avian/api/wiki.php
+    not path /avian/api/archive.php /avian/api/birdnet-api.php /avian/api/birdnet-status.php /avian/api/birdweather.php /avian/api/bundle-assets.php /avian/api/bundle-preview.php /avian/api/bundle-species.php /avian/api/bundles.php /avian/api/config.php /avian/api/cutout.php /avian/api/educator-audio-check.php /avian/api/educator-audio.php /avian/api/educators.php /avian/api/export.php /avian/api/generate.php /avian/api/maintenance.php /avian/api/mark-incorrect.php /avian/api/menu.php /avian/api/pi-status.php /avian/api/recording.php /avian/api/spectrogram.php /avian/api/wiki.php
   }
   handle @unknownAvianApi {
     respond 404

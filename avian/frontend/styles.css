@@ -50,6 +50,35 @@
     --recess:  inset 0 1px 2px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.04);
     --raised:  inset 0 0 0 1px rgba(255,255,255,0.07), 0 0 0 1px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.5);
   }
+
+  /* ---- Chart palette, shared by every page (collage Stats/More views,
+     /Graphs, /LifeList, /PiStatus). Change a color here and every chart
+     follows, in both themes.
+     --viz-1..8: categorical colors, one per *thing* (never per rank). Keep
+       the order - neighbours were checked for colour-blind separation.
+       Site-wide meaning: 1 blue = the station / detections,
+       2 orange = comparison (average, previous period) and the life list,
+       3 aqua = overlap / memory, 7 violet = storage.
+     --viz-seq-*: one-hue blue ramp for "how many" (heatmaps, squares).
+       -lo/-hi for cells that may fade to nothing; -mark-lo/-hi for marks
+       that must stay visible even at the lowest count.
+     --viz-good/warn/bad: status only (never a series color); always
+       shown with a word, never color alone.
+     Text never takes a chart color - it stays in --ink / --ink-soft. ---- */
+  :root {
+    --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600;
+    --viz-5: #ee7fac; --viz-6: #008a17; --viz-7: #6a4ce2; --viz-8: #ec4647;
+    --viz-seq-lo: #cce3fd;      --viz-seq-hi: #0f4a96;
+    --viz-seq-mark-lo: #84b9f3; --viz-seq-mark-hi: #0e3d7e;
+    --viz-good: #0aac23; --viz-warn: #fbb315; --viz-bad: #dc3c3d;
+  }
+  :root[data-theme="dark"] {
+    --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05;
+    --viz-5: #e24d8b; --viz-6: #0aac23; --viz-7: #9887ef; --viz-8: #eb6263;
+    --viz-seq-lo: #1c2b42;      --viz-seq-hi: #9dc8f7;
+    --viz-seq-mark-lo: #1b64be; --viz-seq-mark-hi: #b6d5f8;
+    --viz-good: #0aac23; --viz-warn: #fbb315; --viz-bad: #eb6263;
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; height: 100%; background: var(--paper); color: var(--ink); }
   body {
@@ -65,7 +94,11 @@
      view changes - only its text fades when the new view's title differs
      from the current one. */
   .stage {
-    position: fixed; inset: 0; overflow: hidden;
+    /* overflow: hidden still lets the browser scroll this box sideways when
+       focus() or scrollIntoView() targets something in an off-screen view,
+       which left the sliding views offset (cut off, next view peeking in).
+       clip forbids all scrolling; hidden stays as the fallback. */
+    position: fixed; inset: 0; overflow: hidden; overflow: clip;
     display: flex; flex-direction: column;
   }
   .static-head {
@@ -170,6 +203,128 @@
   .view::-webkit-scrollbar-thumb { background: transparent; }
   .view#v0 { display: flex; }
   .view#v1 { display: flex; flex-direction: column; }
+  .view#v3 { display: flex; flex-direction: column; }
+  .more-grid {flex: 1 1 auto; display: flex; flex-direction: column; gap: 28px; align-items: center; justify-content: safe center;}
+  /* Link out to the separate /Graphs page, styled like the Stats headings. */
+  .more-link {
+    font: 700 11px ui-monospace, Menlo, monospace; color: var(--ink);
+    letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none;
+    border-left: 2px solid var(--accent); padding: 4px 0 4px 10px;
+  }
+  .more-link:hover { color: var(--accent); }
+  .more-empty {
+    color: var(--ink-soft); font: 10px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .12em; text-transform: lowercase;
+  }
+  /* First / last bird cards: side by side, stacked on phones. */
+  .more-bookends {
+    list-style: none; margin: 0; padding: 0; width: 100%;
+    display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;
+  }
+  .more-card {
+    flex: 0 1 260px; padding: 18px 20px; border-radius: 14px;
+    background: var(--paper-2); box-shadow: var(--recess);
+    cursor: pointer; transition: transform 140ms ease;
+  }
+  .more-card:hover { transform: translateY(-2px); }
+  .more-card h3 {   /* same look as the Stats side headings */
+    font: 700 10px ui-monospace, Menlo, monospace; color: var(--ink);
+    letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 10px;
+    border-left: 2px solid var(--accent); padding-left: 10px;
+  }
+  .more-com { font: 22px/1.2 ui-serif, Georgia, serif; color: var(--ink); margin: 0 0 6px; }
+  .more-meta {
+    font: 10px ui-monospace, Menlo, monospace; color: var(--ink-soft);
+    letter-spacing: 0.06em; margin: 0;
+  }
+  .more-img {
+    display: block; width: 100%; height: 150px;
+    object-fit: contain;
+    margin: 0 0 12px;
+  }
+  /* Running total graph: one recessed card the width of the two bookends. */
+  .more-running {
+    width: 100%; max-width: 560px; box-sizing: border-box;
+    padding: 18px 20px 16px; border-radius: 14px;
+    background: var(--paper-2); box-shadow: var(--recess);
+  }
+  .more-running-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .more-running h3 {   /* same look as the Stats side headings */
+    font: 700 10px ui-monospace, Menlo, monospace; color: var(--ink);
+    letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 6px;
+    border-left: 2px solid var(--accent); padding-left: 10px;
+  }
+  .more-running small {
+    display: block; padding-left: 12px;
+    font: 10px ui-monospace, Menlo, monospace; color: var(--ink-soft); letter-spacing: 0.06em;
+  }
+  .more-running-pick { display: flex; gap: 2px; flex: 0 0 auto; }
+  .more-running-pick button {
+    font: 700 9px ui-monospace, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-soft); background: none; border: 0; border-radius: 999px;
+    padding: 5px 9px; cursor: pointer;
+  }
+  .more-running-pick button:hover { color: var(--ink); }
+  .more-running-pick button[aria-pressed="true"] { color: var(--ink); box-shadow: var(--recess); }
+  .more-running-compare { flex-wrap: wrap; align-items: center; margin: 10px 0 0 6px; }
+  .more-running-label {
+    font: 9px ui-monospace, Menlo, monospace; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-soft); padding: 0 4px 0 6px;
+  }
+  .more-running-pick button:disabled { opacity: 0.35; cursor: default; }
+  .more-running-pick button:disabled:hover { color: var(--ink-soft); }
+  .more-running .rh-plot { height: 160px; }
+  .more-running-legend {
+    margin: 10px 0 0 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px;
+    font: 10.5px/1.3 ui-monospace, Menlo, monospace; letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+  /* The dates are the point of the key: full ink, a touch heavier. */
+  .more-running-when { color: var(--ink); font-weight: 600; }
+  .more-running-key { text-transform: uppercase; font-size: 9px; letter-spacing: 0.14em; }
+  .more-running-legend[hidden] { display: none; }
+  /* Weather under the Period Total key: same type and line markers as the
+     key, laid out as marker | label | text so the rows line up. */
+  .more-period-weather {
+    margin: 14px 0 0; padding: 12px 0 0 12px; border-top: 1px solid var(--hairline);
+    display: grid; grid-template-columns: 18px max-content 1fr; gap: 7px 9px; align-items: baseline;
+    font: 10.5px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.04em; color: var(--ink-soft);
+  }
+  .more-period-weather[hidden] { display: none; }
+  .more-period-weather > .more-running-solid,
+  .more-period-weather > .more-running-dash { align-self: center; }
+  .more-wx-title, .more-wx-source { grid-column: 1 / -1; }
+  .more-wx-title {
+    font: 700 9px ui-monospace, Menlo, monospace; color: var(--ink-soft);
+    letter-spacing: 0.18em; text-transform: uppercase; margin: 0;
+  }
+  .more-wx-text { color: var(--ink); }
+  .more-wx-dot { align-self: center; width: 18px; height: 6px; position: relative; }
+  .more-wx-dot::after {
+    content: ''; position: absolute; left: 6px; top: 0; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--viz-1);   /* same blue as this period's line */
+  }
+  .more-wx-source { font-size: 9px; opacity: 0.75; }
+  /* A phone: the weather goes under its label instead of beside it. */
+  @media (max-width: 480px) {
+    .more-period-weather { grid-template-columns: 18px 1fr; row-gap: 3px; }
+    .more-period-weather .more-wx-text { grid-column: 2; margin-bottom: 5px; }
+  }
+  .more-running-solid {
+    flex: 0 0 auto; width: 18px; height: 0;
+    border-top: 2px solid var(--viz-1);
+  }
+  .more-running-item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-right: 14px; }
+  .more-running-dash {
+    flex: 0 0 auto; width: 18px; height: 0;
+    border-top: 2px dashed var(--viz-2);
+  }
+  .more-running .stats-data-empty {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-soft); font: 10px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .12em; text-transform: lowercase;
+  }
+
   @media (max-width: 700px) { .view { padding: 8px 18px 132px; } .view#v0, .view#v1 { padding: 8px 16px 88px; } }
   /* Atlas needs a continuous tablet transition. Jumping from the phone's
      18px gutter to 56px at 701px removed 76px of usable wall in one pixel,
@@ -269,7 +424,45 @@
     position: relative; z-index: 1;
   }
   .slider button:hover { color: var(--ink); }
-  .slider button[aria-current="true"] { color: var(--ink); }
+/* Bottom menu: a blue bar, white labels, and a white pill under the
+     current view. It sits over photos, charts and cards, and the page's own
+     paper-on-paper look let it blend in. The colours live in these
+     variables, so the shade is one place to change. */
+  :root {
+    --menu-top:    #4677ad;   /* gradient, top edge */
+    --menu-bottom: #2f5a8c;   /* gradient, bottom edge */
+    --menu-label:  #ffffff;   /* the views you are not on (dimmed below) */
+    --menu-pill:   #ffffff;   /* pill behind the current view */
+    --menu-active: #24507f;   /* current view's label, on the pill */
+    --menu-shadow: rgba(36,80,127,0.32);
+  }
+  :root[data-theme="dark"] {
+    --menu-top:    #3b5f88;   /* a quieter blue on the charcoal page */
+    --menu-bottom: #2b4a6e;
+    --menu-label:  #e8eef6;
+    --menu-pill:   #e8eef6;
+    --menu-active: #24507f;
+    --menu-shadow: rgba(0,0,0,0.55);
+  }
+  .slider {
+    background: linear-gradient(to bottom, var(--menu-top), var(--menu-bottom));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 18px var(--menu-shadow);
+  }
+  .slider .seg-pill { background: var(--menu-pill); box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+  .slider button { color: var(--menu-label); opacity: 0.72; transition: color 200ms ease, opacity 200ms ease; }
+  .slider button:hover { color: var(--menu-label); opacity: 1; }
+  .slider button[aria-current="true"] { color: var(--menu-active); opacity: 1; }
+  /* More view: its charts scroll under the menu, so a fade band dissolves
+     them before they reach it. */
+  body.view-more::after {
+    content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 29;
+    height: 120px; pointer-events: none;
+    background: linear-gradient(to top, var(--paper) 40%, transparent);
+    transition: opacity 180ms ease;
+  }
+  /* Display Mode hides the menu until it is wanted; the band goes with it. */
+  body.display-mode:not(.admin-on):not(.display-bottom-visible).view-more::after { opacity: 0; }
+  .slider button[aria-current="true"] { color: var(--menu-active); opacity: 1; }
 
   /* Shared sliding pill - JS animates transform and width to the
      active button's position. The pill is the only element with the
@@ -1440,7 +1633,8 @@
   .stats-tl-square {
     position: absolute; left: 50%;
     transform: translateX(-50%);
-    background: var(--ink);
+    /* Blue ramp: deeper = more detections (apt.js sets --p per square). */
+    background: color-mix(in oklab, var(--viz-seq-mark-hi) var(--p, 100%), var(--viz-seq-mark-lo));
     /* Paper-coloured side borders. box-sizing: border-box keeps the box
        column-filling, so the fill just insets 1px each side. Where two
        squares touch, the abutting borders read as a crisp white line
@@ -1456,7 +1650,7 @@
      label scales + shifts to the accent ink, so the whole column reads
      as selected. */
   .stats-tl-col.sync-hi .stats-tl-square {
-    background: var(--accent);
+    background: var(--viz-2);
     transform: translateX(-50%) scale(1.18);
   }
   .stats-tl-col.sync-hi .stats-tl-label {
@@ -4015,9 +4209,9 @@ body.av-local #dd-items  { display: block; }
 .rh-svg { position: absolute; left: 26px; right: 0; top: 0; bottom: 18px;
           width: calc(100% - 26px); height: calc(100% - 18px); overflow: visible; }
 .rh-svg .grid { stroke: var(--hairline); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.rh-svg .ln-today { fill: none; stroke: var(--ink);
-  stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.rh-svg .ln-avg { fill: none; stroke: var(--ink-soft); stroke-width: 1.1;
+.rh-svg .ln-today { fill: none; stroke: var(--viz-1);
+  stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.rh-svg .ln-avg { fill: none; stroke: var(--viz-2); stroke-width: 1.4;
   stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .rh-ytick, .rh-xtick { position: absolute; font: 400 7.5px "SF Mono", Menlo, monospace;
   color: var(--ink-soft); letter-spacing: 0.04em; }
@@ -4039,7 +4233,7 @@ body.av-local #dd-items  { display: block; }
 .rh-xh-v { position: absolute; top: 0; width: 0; height: 0; border-left: 1px dashed var(--ink-soft); }
 .rh-xh-h { position: absolute; left: 0; width: 0; height: 0; border-top: 1px dashed var(--ink-soft); }
 .rh-xh-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink); }
+  border-radius: 50%; background: var(--paper); border: 2px solid var(--viz-1); }
 .rh-xh-rx, .rh-xh-ry { position: absolute; font: 500 10px/1 "SF Mono", Menlo, monospace;
   color: var(--ink); background: var(--paper); padding: 2px 4px; border-radius: 4px;
   white-space: nowrap; box-shadow: var(--edge); letter-spacing: 0.02em; }

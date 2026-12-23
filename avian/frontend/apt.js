@@ -93,11 +93,22 @@
   var slider = document.getElementById('slider');
   var btns = [].slice.call(slider.querySelectorAll('button'));
   var winPick = document.getElementById('winPick');
+  // The views slide with a transform, so their scroll containers must never
+  // be scrolled sideways. Browsers do that anyway when focus() or
+  // scrollIntoView() lands on something outside the visible view, leaving
+  // every view shifted left. Snap any such offset back to zero.
+  var viewsStage = views.parentElement;
+  function resetSideScroll() {
+    if (viewsStage && viewsStage.scrollLeft) viewsStage.scrollLeft = 0;
+    if (views.scrollLeft) views.scrollLeft = 0;
+  }
+  if (viewsStage) viewsStage.addEventListener('scroll', resetSideScroll, { passive: true });
+  views.addEventListener('scroll', resetSideScroll, { passive: true });
 
   // Each view's title text. The shared static-head shows one of these
   // based on the current view; identical adjacent values mean the title
-  // stays put with no fade (collage and stats both say Heard Recently).
-  var VIEW_TITLES = ['Heard Recently', 'Heard Recently', 'Avian Atlas'];
+  // stays put with no fade (collage and stats both say Our Friends Recently Seen).
+  var VIEW_TITLES = ['Our Friends Recently Seen', 'Our Friends Recently Seen', 'Avian Atlas','More']; // EEA 12/4/26
   var EMPTY_WINDOW_COPY = 'no detections heard in this window';
   var staticHead = document.querySelector('.static-head');
   var staticTitle = document.getElementById('staticTitle');
@@ -168,15 +179,19 @@
   var currentView = readSavedView();
   function go(i, options) {
     options = options || {};
-    i = Math.max(0, Math.min(2, i));
+    i = Math.max(0, Math.min(VIEW_TITLES.length -1, i)); // EEA 12/04/26
     // Only a genuine view *switch* replays the entrance. go() also fires when
     // a card is expanded (it sets the #sci= hash, which routes through go(2))
     // while already on the atlas - that must not retrigger the load-in.
     var switching = (i !== currentView);
     currentView = i;
     if (options.persist !== false) writeLS(VIEW_STORAGE_KEY, String(i));
+    resetSideScroll();
     views.style.transform = 'translateX(-' + (i * 100) + '%)';
     btns.forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    // Lets the stylesheet lift the bottom menu over the More view's
+    //    scrolling chars (see .view-more in styles.css)
+    document.body.classList.toggle('view-more', i == 3);
     syncPill(slider);
     setTitleForView(i);
     requestAnimationFrame(syncCompactHeader);
@@ -186,8 +201,564 @@
     if (i === 0) playCollageEntrance();
     else if (i === 1) playStatsEntrance(STATS_LEAD);
     else if (i === 2) playAtlasEntrance(SWITCH_LEAD);
+    else if (i === 3) playMoreEntrance(); // EEA 12/04/2026
   }
   btns.forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.i); }); });
+  // --- More View ---
+  // First and last bird of the day. playMoreEntrance() runs each time the
+  // view is switched to (see go() above); a timer keeps it fresh while the
+  // view stays open. Data comes from the API's daybookends action.
+  var MORE_REFRESH_MS = 60000;
+  var moreTimer = 0;
+  function playMoreEntrance () {
+    loadMore();
+    loadRunning();
+    loadPeriod();
+    clearInterval(moreTimer);
+    moreTimer = setInterval(function () {
+      if (currentView !== 3) { clearInterval(moreTimer); moreTimer = 0; return; }
+      loadMore();
+      loadRunning();
+      loadPeriod();
+    }, MORE_REFRESH_MS);
+  }
+
+  // --- Running total graph (More view) ---
+  // Cumulative birds (or species) across the header window picker's span.
+  // The API returns per-bucket counts; this sums them into the line.
+  var RUNNING = null;              // last cumulative payload
+  var runningSeries = readLS('bird:runningSeries', 'detections') === 'species' ? 'species' : 'detections';
+  var runningSeq = 0;
+  // Compare with the same span moved back. Remembered like the toggle; the
+  // stored choice is kept even while the window cannot use it (ALL has
+  // nothing earlier, 7D vs yesterday would be the same week shifted a day).
+  var RUNNING_COMPARE_LABEL = { day: 'yesterday', week: 'last week', month: 'last month' };
+  var runningCompare = readLS('bird:runningCompare', '');
+  if (!RUNNING_COMPARE_LABEL[runningCompare]) runningCompare = '';
+  function runningCompareAllowed(key) {
+    if (!key) return true;
+    if (educatorScopeId() || currentHours >= 1000000) return false;
+    return !(key === 'day' && currentHours >= 168);
+  }
+  function runningCompareActive() {
+    return runningCompareAllowed(runningCompare) ? runningCompare : '';
+  }
+  function syncRunningCompare() {
+    var pick = document.getElementById('moreRunningCompare');
+    if (!pick) return;
+    var active = runningCompareActive();
+    [].slice.call(pick.querySelectorAll('button')).forEach(function (b) {
+      b.disabled = !runningCompareAllowed(b.dataset.compare);
+      b.setAttribute('aria-pressed', b.dataset.compare === active ? 'true' : 'false');
+    });
+  }  
+  function loadRunning() {
+    var seq = ++runningSeq;
+    var forHours = educatorScopeId() ? 1000000 : currentHours;
+     syncRunningCompare();
+     scopedFetchJson('cumulative', { hours: forHours, compare: runningCompareActive() }).then(function (payload) {
+      // Drop an answer for a window the visitor has already left.
+      if (seq !== runningSeq || forHours !== (educatorScopeId() ? 1000000 : currentHours)) return;
+      RUNNING = payload;
+      renderRunning();
+    }).catch(function (error) {
+      if (seq !== runningSeq || (error && error.educatorStale)) return;
+      console.warn('More view: cumulative failed', error);
+      var host = document.getElementById('moreRunning');
+      if (host && !RUNNING) host.innerHTML = '<div class="stats-data-empty">could not load birds</div>';
+    });
+  }
+  // The API's time strings are the station's own clock. Reading them as UTC
+  // and formatting with getUTC* keeps the labels on that clock, with no
+  // daylight-saving or browser-timezone shift.
+  var RUN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function runningMs(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s || '');
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : NaN;
+  }
+  function runningClock(ms) {
+    var d = new Date(ms), h = d.getUTCHours();
+    return (h % 12 || 12) + ':' + pad(d.getUTCMinutes()) + (h < 12 ? 'a' : 'p');
+  }
+  function runningDay(ms, withYear) {
+    var d = new Date(ms);
+    return RUN_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + (withYear ? ' ' + d.getUTCFullYear() : '');
+  }
+  function renderRunning() {
+    var host = document.getElementById('moreRunning');
+    if (!host) return;
+    var r = RUNNING;
+    var isSpecies = runningSeries === 'species';
+    var title = document.getElementById('moreRunningTitle');
+    var cap = document.getElementById('moreRunningCap');
+    var span = educatorScopeId() ? 'this listening period' : windowLabel(currentHours, r);
+    if (title) title.textContent = isSpecies ? 'Species Tally' : 'Running Total';
+    if (!r || !r.start) {
+      if (cap) cap.textContent = (isSpecies ? 'species heard, ' : 'birds heard, ') + span;
+      host.innerHTML = '<div class="stats-data-empty window-empty">' + EMPTY_WINDOW_COPY + '</div>';
+      renderRunningLegend(null);
+      return;
+    }
+    var n = Math.max(1, +r.buckets || 1);
+    var step = Math.max(1, +r.bucket_seconds || 60);
+    var per = new Array(n).fill(0);
+    (isSpecies ? r.species : r.detections || []).forEach(function (x) {
+      if (x.k >= 0 && x.k < n) per[x.k] += x.n;
+      else if (x.k >= n) per[n - 1] += x.n;   // a call on the closing second
+    });
+    // vals[0] is the window's opening moment (0); vals[i] is the total
+    // through the end of bucket i - 1.
+    var vals = runningTotals(per), total = vals[n];
+    var drawn = runningSpread(per, total);
+    // Comparison: the same buckets over the earlier span, drawn dashed
+    // behind the live line.
+    var cmp = r.compare && RUNNING_COMPARE_LABEL[r.compare.key] ? r.compare : null;
+    var cmpPer = null, cmpTotal = 0;
+    if (cmp) {
+      cmpPer = new Array(n).fill(0);
+      ((isSpecies ? cmp.species : cmp.detections) || []).forEach(function (x) {
+        if (x.k >= 0 && x.k < n) cmpPer[x.k] += x.n;
+        else if (x.k >= n) cmpPer[n - 1] += x.n;
+      });
+      cmpTotal = runningTotals(cmpPer)[n];
+    }
+    var t0 = runningMs(r.start);
+    var tEnd = runningMs(r.end);
+    var spanS = isNaN(tEnd) ? n * step : Math.max(step, (tEnd - t0) / 1000);
+    var showYear = new Date(t0).getUTCFullYear() !== new Date(tEnd).getUTCFullYear();
+    var fmtAt = function (ms, tick) {
+      if (spanS <= 2 * 86400) return runningClock(ms);
+      if (spanS <= 14 * 86400) return tick ? runningDay(ms) : runningDay(ms) + ' ' + runningClock(ms);
+      return runningDay(ms, showYear);
+    };
+    var timeOf = function (i) { return Math.min(t0 + i * step * 1000, isNaN(tEnd) ? Infinity : tEnd); };
+    var ticks = [];
+    var tickCount = Math.min(4, n);
+    for (var ti = 0; ti <= tickCount; ti++) {
+      var idx = Math.round(n * ti / tickCount);
+      ticks.push({ f: idx / n, text: fmtAt(timeOf(idx), true) });
+    }
+    if (cap) {
+      cap.textContent = fmtN(total) + (isSpecies ? ' species, ' : (total === 1 ? ' bird heard, ' : ' birds heard, ')) + span
+        + (cmp ? ' \u00b7 ' + fmtN(cmpTotal) + ' ' + RUNNING_COMPARE_LABEL[cmp.key] : '');
+    }
+    renderRunningLegend(cmp, cmpTotal, spanS);
+    var series = [];
+    if (cmp) series.push({ cls: 'ln-avg', vals: runningSpread(cmpPer, cmpTotal), smooth: true });
+    series.push({ cls: 'ln-today', vals: drawn, smooth: true, track: true,
+         fmtX: function (i) { return fmtAt(timeOf(i), false); },
+         fmtY: function (v) { return fmtN(Math.round(v)); },
+         fmtYAt: function (i) { return fmtN(vals[i]); } });
+    rhLineChart(host, series, ticks, Math.max(1, total, cmpTotal));
+  }
+  // Quiet key under the chart: a dashed stroke and the dates the comparison
+  // line covers, so an empty earlier span (station off, say) reads as "no
+  // recordings" rather than a missing line.
+  function renderRunningLegend(cmp, cmpTotal, spanS) {
+    var el = document.getElementById('moreRunningLegend');
+    if (!el) return;
+    if (!cmp) { el.hidden = true; el.textContent = ''; return; }
+    var a = runningMs(cmp.start), b = runningMs(cmp.end);
+    if (isNaN(a) || isNaN(b)) { el.hidden = true; return; }
+    var sameYear = new Date(a).getUTCFullYear() === new Date(b).getUTCFullYear()
+      && new Date(b).getUTCFullYear() === new Date().getFullYear();
+    // "Mon Dec 7, 9:57 pm". Short spans need the clock; a week or more
+    // reads fine as weekday and date. Station clock, read as UTC (see
+    // runningMs).
+    var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var at = function (ms) {
+      var d = new Date(ms), h = d.getUTCHours();
+      var day = days[d.getUTCDay()] + ' ' + runningDay(ms, !sameYear);
+      if (spanS > 2 * 86400) return day;
+      return day + ', ' + (h % 12 || 12) + ':' + pad(d.getUTCMinutes()) + (h < 12 ? ' am' : ' pm');
+    };
+    el.innerHTML = '<i class="more-running-dash" aria-hidden="true"></i>'
+      + '<span class="more-running-key">' + escHtml(RUNNING_COMPARE_LABEL[cmp.key]) + '</span>'
+      + '<span class="more-running-when">' + escHtml(at(a)) + ' \u2013 ' + escHtml(at(b)) + '</span>'
+      + (cmpTotal ? '' : '<span class="more-running-key">no recordings</span>');
+    el.hidden = false;
+  }  
+  // [0, running total through bucket 0, through bucket 1, ...]
+  function runningTotals(per) {
+    var out = [0], t = 0;
+    per.forEach(function (c) { t += c; out.push(t); });
+    return out;
+  }
+  // The drawn line spreads each step's birds a little over its neighbours
+  // (a Gaussian, renormalised at the window edges so nothing leaks out),
+  // then sums. It still starts at 0, only climbs, and ends on the exact
+  // total; the hover readout keeps the true count at each moment.
+  function runningSpread(per, total) {
+    var n = per.length;
+    var sig = Math.max(1, n * 0.025), rad = Math.ceil(sig * 3);
+    var spread = new Array(n).fill(0);
+    per.forEach(function (c, i) {
+      if (!c) return;
+      var lo = Math.max(0, i - rad), hi = Math.min(n - 1, i + rad), wsum = 0, j;
+      for (j = lo; j <= hi; j++) wsum += Math.exp(-((j - i) * (j - i)) / (2 * sig * sig));
+      for (j = lo; j <= hi; j++) spread[j] += c * Math.exp(-((j - i) * (j - i)) / (2 * sig * sig)) / wsum;
+    });
+    var drawn = [0], acc = 0;
+    spread.forEach(function (c) { acc += c; drawn.push(acc); });
+    drawn[n] = total;
+    return drawn;
+  }
+  (function () {
+    var pick = document.getElementById('moreRunningPick');
+    if (!pick) return;
+    var sync = function () {
+      [].slice.call(pick.querySelectorAll('button')).forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.series === runningSeries ? 'true' : 'false');
+      });
+    };
+    sync();
+    pick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-series]');
+      if (!b || b.dataset.series === runningSeries) return;
+      runningSeries = b.dataset.series;
+      writeLS('bird:runningSeries', runningSeries);
+      sync();
+      renderRunning();
+    });
+  })();
+
+
+  (function () {
+    var pick = document.getElementById('moreRunningCompare');
+    if (!pick) return;
+    syncRunningCompare();
+    pick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-compare]');
+      if (!b || b.disabled || b.dataset.compare === runningCompareActive()) return;
+      runningCompare = b.dataset.compare;
+      writeLS('bird:runningCompare', runningCompare);
+      syncRunningCompare();
+      loadRunning();
+    });
+  })();
+
+  // --- Period total graph (More view) ---
+  // A calendar period (today, this week, this month, ...) as a running
+  // total, against the period before it drawn dashed on the same axis. The
+  // x axis is the whole period, so "today" stops at now while yesterday runs
+  // to midnight: the gap between them is how far ahead or behind today is.
+  // Its own picker; the header's 1H / 24H window does not move it.
+  var PERIODS = {
+    today:      { now: 'today',      before: 'yesterday',       unit: 'day' },
+    yesterday:  { now: 'yesterday',  before: 'the day before',  unit: 'day' },
+    this_week:  { now: 'this week',  before: 'last week',       unit: 'week' },
+    last_week:  { now: 'last week',  before: 'the week before', unit: 'week' },
+    this_month: { now: 'this month', before: 'last month',      unit: 'month' },
+    last_month: { now: 'last month', before: 'the month before', unit: 'month' },
+    this_year:  { now: 'this year',  before: 'last year',       unit: 'year' }
+  };
+  var PERIOD = null;              // last period payload
+  var periodPick = readLS('bird:periodPick', 'today');
+  if (!PERIODS[periodPick]) periodPick = 'today';
+  var periodSeries = readLS('bird:periodSeries', 'detections') === 'species' ? 'species' : 'detections';
+  var periodSeq = 0;
+  var RUN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function loadPeriod() {
+    var seq = ++periodSeq;
+    var forPeriod = periodPick;
+    scopedFetchJson('period', { period: forPeriod }).then(function (payload) {
+      if (seq !== periodSeq || forPeriod !== periodPick) return;   // picker moved on
+      PERIOD = payload;
+      renderPeriod();
+      loadPeriodWeather(payload, seq);
+    }).catch(function (error) {
+      if (seq !== periodSeq || (error && error.educatorStale)) return;
+      console.warn('More view: period failed', error);
+      var host = document.getElementById('morePeriod');
+      if (host && !PERIOD) host.innerHTML = '<div class="stats-data-empty">could not load birds</div>';
+    });
+  }
+  // Per-bucket counts -> array of n, folding anything past the end into
+  // the last bucket.
+  function periodPer(list, n) {
+    var per = new Array(n).fill(0);
+    (list || []).forEach(function (x) {
+      if (x.k >= 0 && x.k < n) per[x.k] += x.n;
+      else if (x.k >= n) per[n - 1] += x.n;
+    });
+    return per;
+  }
+  function renderPeriod() {
+    var host = document.getElementById('morePeriod');
+    if (!host) return;
+    var r = PERIOD;
+    var meta = PERIODS[periodPick];
+    var isSpecies = periodSeries === 'species';
+    var title = document.getElementById('morePeriodTitle');
+    var cap = document.getElementById('morePeriodCap');
+    if (title) title.textContent = isSpecies ? 'Species by Period' : 'Period Total';
+    if (!r || !r.start || r.period !== periodPick) return;
+    var step = Math.max(1, +r.bucket_seconds || 60);
+    var n = Math.max(1, +r.buckets || 1);
+    var t0 = runningMs(r.start), tEnd = runningMs(r.end), tThru = runningMs(r.through);
+    var p0 = runningMs(r.compare.start), pEnd = runningMs(r.compare.end);
+    // How many buckets each line fills: the current one up to now, the
+    // earlier one to its own end (a 30-day November on a 31-day axis).
+    var nowN = Math.min(n, Math.max(1, Math.ceil((tThru - t0) / 1000 / step)));
+    var prevN = Math.min(n, Math.max(1, Math.ceil((pEnd - p0) / 1000 / step)));
+    var cur = periodPer(isSpecies ? r.species : r.detections, nowN);
+    var prev = periodPer(isSpecies ? r.compare.species : r.compare.detections, prevN);
+    var curVals = runningTotals(cur), prevVals = runningTotals(prev);
+    var curTotal = curVals[nowN], prevTotal = prevVals[prevN];
+    // The earlier period's total at the same point in its period, for the
+    // "by now" pace comparison.
+    var prevByNow = prevVals[Math.min(prevN, nowN)];
+    var axisMs = n * step * 1000;
+    var timeOf = function (i) { return t0 + i * step * 1000; };
+    // Ticks: hours for a day, weekdays for a week, dates for a month,
+    // months for a year.
+    var ticks = [];
+    var addTick = function (ms, text) {
+      var f = (ms - t0) / axisMs;
+      if (f >= -0.001 && f <= 1.001) ticks.push({ f: Math.max(0, Math.min(1, f)), text: text });
+    };
+    if (meta.unit === 'day') {
+      [0, 6, 12, 18, 24].forEach(function (h) { addTick(t0 + h * 3600000, runningClock(t0 + h * 3600000)); });
+    } else if (meta.unit === 'week') {
+      for (var d = 0; d < 7; d++) addTick(t0 + d * 86400000, RUN_WEEKDAYS[new Date(t0 + d * 86400000).getUTCDay()]);
+    } else if (meta.unit === 'month') {
+      [1, 8, 15, 22, 29].forEach(function (day) { addTick(t0 + (day - 1) * 86400000, String(day)); });
+    } else {
+      for (var m = 0; m < 12; m += 3) {
+        var y = new Date(t0).getUTCFullYear();
+        addTick(Date.UTC(y, m, 1), RUN_MONTHS[m]);
+      }
+    }
+    var fmtAt = function (ms) {
+      return meta.unit === 'day' ? runningClock(ms)
+        : meta.unit === 'week' ? RUN_WEEKDAYS[new Date(ms).getUTCDay()] + ' ' + runningClock(ms)
+        : runningDay(ms);
+    };
+    var noun = isSpecies ? ' species ' : (curTotal === 1 ? ' bird ' : ' birds ');
+    if (cap) {
+      cap.textContent = fmtN(curTotal) + noun + meta.now + ' · ' + meta.before + ' '
+        + (r.complete ? fmtN(prevTotal)
+          : fmtN(prevByNow) + ' by now, ' + fmtN(prevTotal) + ' in all');
+    }
+    renderPeriodLegend(meta, r, t0, tEnd, tThru, p0, pEnd, prevTotal);
+    var series = [
+      { cls: 'ln-avg', vals: runningSpread(prev, prevTotal), smooth: true, span: prevN / n },
+      { cls: 'ln-today', vals: runningSpread(cur, curTotal), smooth: true, span: nowN / n, track: true,
+        fmtX: function (i) { return fmtAt(i >= nowN ? tThru : timeOf(i)); },
+        fmtY: function (v) { return fmtN(Math.round(v)); },
+        fmtYAt: function (i) { return fmtN(curVals[i]); } }
+    ];
+    rhLineChart(host, series, ticks, Math.max(1, curTotal, prevTotal));
+  }
+  // Key under the chart: solid line = this period (start to now), dashed =
+  // the one before, with their dates.
+  function renderPeriodLegend(meta, r, t0, tEnd, tThru, p0, pEnd, prevTotal) {
+    var el = document.getElementById('morePeriodLegend');
+    if (!el) return;
+    var thisYear = new Date().getFullYear();
+    var day = function (ms) {
+      var d = new Date(ms);
+      return RUN_WEEKDAYS[d.getUTCDay()] + ' ' + runningDay(ms, d.getUTCFullYear() !== thisYear);
+    };
+    // Ends are exclusive (midnight after); show the last day itself.
+    var range = function (a, b) {
+      var last = b - 1000;
+      return meta.unit === 'day' ? day(a) : day(a) + ' – ' + day(last);
+    };
+    var curRange = r.complete ? range(t0, tEnd)
+      : (meta.unit === 'day' ? day(t0) + ', to ' + runningClock(tThru) : day(t0) + ' – now');
+    // Each key is one unit (line, label, dates) so a narrow screen wraps
+    // between the two keys, never inside one.
+    el.innerHTML =
+        '<span class="more-running-item"><i class="more-running-solid" aria-hidden="true"></i>'
+      + '<span class="more-running-key">' + escHtml(meta.now) + '</span>'
+      + '<span class="more-running-when">' + escHtml(curRange) + '</span></span>'
+      + '<span class="more-running-item"><i class="more-running-dash" aria-hidden="true"></i>'
+      + '<span class="more-running-key">' + escHtml(meta.before) + '</span>'
+      + '<span class="more-running-when">' + escHtml(range(p0, pEnd)) + '</span>'
+      + (prevTotal ? '' : '<span class="more-running-key">no recordings</span>') + '</span>';
+    el.hidden = false;
+  }
+  // --- Weather for the Period Total card ---
+  // The Pi asks Open-Meteo for the weather at the station (action=weather in
+  // birdnet-api.php); the station's coordinates never reach the browser.
+  // Shown under the key: conditions now, then the same two periods as the
+  // chart, each with its high/low, rain and usual sky.
+  var PERIOD_WX = null;           // { forPeriod, from, to, payload }
+  // 'Y-m-d' strings, shifted by whole days.
+  function wxDayShift(ymd, days) {
+    var p = ymd.split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + days));
+    return d.toISOString().slice(0, 10);
+  }
+  // Station-local days each line covers: [first, last], both inclusive.
+  function periodWxDays(r) {
+    var curFirst = r.start.slice(0, 10);
+    // A finished period ends at the midnight after its last day.
+    var curLast = r.complete ? wxDayShift(r.end.slice(0, 10), -1) : r.through.slice(0, 10);
+    var prevFirst = r.compare.start.slice(0, 10);
+    var prevLast = wxDayShift(r.compare.end.slice(0, 10), -1);
+    return { cur: [curFirst, curLast], prev: [prevFirst, prevLast] };
+  }
+  function loadPeriodWeather(r, seq) {
+    if (!r || !r.start || !r.compare) return;
+    var span = periodWxDays(r);
+    var from = span.prev[0] < span.cur[0] ? span.prev[0] : span.cur[0];
+    var to = span.cur[1] > span.prev[1] ? span.cur[1] : span.prev[1];
+    fetchJson(birdApiUrl('weather', { from: from, to: to }, null)).then(function (wx) {
+      if (seq !== periodSeq || r.period !== periodPick) return;
+      PERIOD_WX = { forPeriod: r.period, payload: wx };
+      renderPeriodWeather();
+    }).catch(function (error) {
+      console.warn('More view: weather failed', error);
+      var el = document.getElementById('morePeriodWeather');
+      if (el && seq === periodSeq) el.hidden = true;
+    });
+  }
+  // Summary of the days first..last: extremes, total rain, wet days and the
+  // sky seen most often (not shown past a month, where it says little).
+  function wxSummary(days, first, last) {
+    var list = (days || []).filter(function (d) { return d.date >= first && d.date <= last; });
+    if (!list.length) return null;
+    var hi = null, lo = null, rain = 0, rainKnown = false, wet = 0, wind = null, skies = {};
+    list.forEach(function (d) {
+      if (d.hi !== null && (hi === null || d.hi > hi)) hi = d.hi;
+      if (d.lo !== null && (lo === null || d.lo < lo)) lo = d.lo;
+      if (d.wind !== null && (wind === null || d.wind > wind)) wind = d.wind;
+      if (d.rain !== null) { rainKnown = true; rain += d.rain; if (d.rain >= 0.01) wet++; }
+      if (d.sky) skies[d.sky] = (skies[d.sky] || 0) + 1;
+    });
+    var sky = null, best = 0;
+    Object.keys(skies).forEach(function (k) { if (skies[k] > best) { best = skies[k]; sky = k; } });
+    return { days: list.length, hi: hi, lo: lo, rain: rainKnown ? rain : null, wet: wet,
+             wind: wind, sky: list.length <= 31 ? sky : null };
+  }
+  function renderPeriodWeather() {
+    var el = document.getElementById('morePeriodWeather');
+    var r = PERIOD;
+    if (!el) return;
+    var wx = PERIOD_WX && PERIOD_WX.forPeriod === periodPick ? PERIOD_WX.payload : null;
+    if (!r || !r.start || !wx || !wx.available) { el.hidden = true; return; }
+    var meta = PERIODS[periodPick];
+    var u = wx.units || { temp: '°F', wind: 'mph', rain: 'in' };
+    var deg = function (v) { return v === null || v === undefined ? '–' : Math.round(v) + '°'; };
+    var rainTxt = function (v) {
+      return (u.rain === 'mm' ? v.toFixed(1) : v.toFixed(2)) + ' ' + u.rain + ' rain';
+    };
+    var bits = function (s) {
+      if (!s) return 'no weather data';
+      var out = ['high ' + deg(s.hi) + ' · low ' + deg(s.lo)];
+      if (s.rain !== null) {
+        out.push(s.rain > 0 ? rainTxt(s.rain) + (s.days > 1 ? ' (' + s.wet + (s.wet === 1 ? ' wet day)' : ' wet days)') : '')
+                            : 'dry');
+      }
+      // "rain" next to "0.18 in rain" says nothing new.
+      if (s.sky && !(s.sky === 'rain' && s.rain)) out.push(s.days > 1 ? 'most days ' + s.sky.replace(/^mostly /, '') : s.sky);
+      if (s.wind !== null) out.push('wind to ' + Math.round(s.wind) + ' ' + u.wind);
+      return out.join(' · ');
+    };
+    // One row: marker (same as the chart key), label, then the weather.
+    var wxRow = function (marker, label, text) {
+      return '<i class="' + marker + '" aria-hidden="true"></i>'
+        + '<span class="more-running-key">' + escHtml(label) + '</span>'
+        + '<span class="more-wx-text">' + escHtml(text) + '</span>';
+    };
+    var span = periodWxDays(r);
+    var html = '';
+    var c = wx.current;
+    // "Now" only belongs to a period that is still running.
+    if (c && !r.complete && c.temp !== null) {
+      var now = [Math.round(c.temp) + u.temp];
+      if (c.sky) now.push(c.sky);
+      if (c.feels !== null && Math.abs(c.feels - c.temp) >= 3) now.push('feels ' + deg(c.feels));
+      if (c.wind !== null) now.push('wind ' + Math.round(c.wind) + ' ' + u.wind
+        + (c.gust !== null && c.gust - c.wind >= 8 ? ', gusts ' + Math.round(c.gust) : ''));
+      if (c.humidity !== null) now.push(c.humidity + '% humidity');
+      html += wxRow('more-wx-dot', 'now', now.join(' · '));
+    }
+    html += wxRow('more-running-solid', meta.now, bits(wxSummary(wx.days, span.cur[0], span.cur[1])))
+      + wxRow('more-running-dash', meta.before, bits(wxSummary(wx.days, span.prev[0], span.prev[1])));
+    el.innerHTML = '<h4 class="more-wx-title">Weather at the station</h4>' + html
+      + '<small class="more-wx-source">weather: Open-Meteo</small>';
+    el.hidden = false;
+  }
+  (function () {
+    var pick = document.getElementById('morePeriodPick');
+    var seriesPick = document.getElementById('morePeriodSeries');
+    var sync = function () {
+      if (pick) [].slice.call(pick.querySelectorAll('button')).forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.period === periodPick ? 'true' : 'false');
+      });
+      if (seriesPick) [].slice.call(seriesPick.querySelectorAll('button')).forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.series === periodSeries ? 'true' : 'false');
+      });
+    };
+    sync();
+    if (pick) pick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-period]');
+      if (!b || b.dataset.period === periodPick) return;
+      periodPick = b.dataset.period;
+      writeLS('bird:periodPick', periodPick);
+      sync();
+      renderPeriodWeather();   // hides the old period's weather until the new one loads
+      loadPeriod();
+    });
+    if (seriesPick) seriesPick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-series]');
+      if (!b || b.dataset.series === periodSeries) return;
+      periodSeries = b.dataset.series;
+      writeLS('bird:periodSeries', periodSeries);
+      sync();
+      renderPeriod();
+    });
+  })();
+
+  function loadMore(tries) {
+    tries = tries || 0;
+    scopedFetchJson('daybookends', {}).then(renderMore).catch(function (error) {
+      console.warn('More view: daybookends failed', error);   // shows in DevTools Console
+      if (error && error.educatorStale && tries < 3) {
+        // The answer arrived while the listening-period state was changing.
+        // Ask again in a moment instead of leaving "loading birds..." up.
+        setTimeout(function () { loadMore(tries + 1); }, 1000);
+        return;
+      }
+      var list = document.getElementById('moreBookends');
+      if (list) list.innerHTML = '<li class="more-empty">could not load birds</li>';
+    });
+  }
+  // "06:12:30" -> "6:12 am"
+  function moreClock(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+    if (!m) return '';
+    var h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm');
+  }
+  function moreCard(title, d) {
+    // Same picture as the Atlas card uses: the bird's illustration, or the
+    // egg-nest placeholder for a bird that has not artwork
+    var needsArt = tablesReady && !DIMS[slugify(d.sci)];
+    var imageSrc = needsArt ? './nest-eggs.webp' : defaultCutoutSrc(d.sci, 1, SKETCH_VERSION, d.com);
+    return '<li class="more-card" data-sci="' + escHtml(d.sci) + '">'
+      + '<h3>' + title + '</h3>'
+      + '<p class="more-com">' + escHtml(d.com) + '</p>'
+      + '<img class="more-img" decoding="async" src="' + escHtml(imageSrc) + '" alt="' + escHtml(d.com) + '">'
+      + '<p class="more-meta">' + moreClock(d.t) + ' &middot; '
+      + Math.round(d.conf * 100) + '% confidence</p>'
+      + '</li>';
+  }
+  function renderMore(payload) {
+    var list = document.getElementById('moreBookends');
+    if (!list) return;
+    var day = payload && payload.is_today ? 'today' : 'that day';
+    if (!payload || !payload.first) {
+      list.innerHTML = '<li class="more-empty">no birds heard ' + day + ' yet</li>';
+      return;
+    }
+    list.innerHTML = moreCard('First bird ' + day, payload.first)
+      + moreCard('Last heard ' + day, payload.last);
+
+  }
   // Paint the restored sheet immediately. Pre-seeding the title avoids the
   // normal cross-view title transition during the initial page load.
   if (staticTitle) staticTitle.textContent = titleForView(currentView);
@@ -237,7 +808,7 @@
     if (atlasOverflowFrame) return;
     atlasOverflowFrame = requestAnimationFrame(syncAtlasOverflowState);
   }
-  ['v0', 'v1', 'v2'].forEach(function (id) {
+  ['v0', 'v1', 'v2', 'v3'].forEach(function (id) { // EEA 12/04/2026
     var view = document.getElementById(id);
     if (view) view.addEventListener('scroll', queueCompactHeader, { passive: true });
   });
@@ -3808,7 +4379,7 @@
       var bottomPct = (n / maxN) * SPAN * 100;   // square height = quantity
       cols += ''
         + '<div class="stats-tl-col" data-sci="' + s.sci + '" style="left:' + centerPct.toFixed(3) + '%;width:' + colW.toFixed(2) + 'px">'
-        + '<div class="stats-tl-square" style="bottom:' + bottomPct.toFixed(1) + '%;width:' + sq.toFixed(1) + 'px;height:' + sq.toFixed(1) + 'px"></div>'
+        + '<div class="stats-tl-square" style="--p:' + Math.round(100 * Math.sqrt(n / maxN)) + '%;bottom:' + bottomPct.toFixed(1) + '%;width:' + sq.toFixed(1) + 'px;height:' + sq.toFixed(1) + 'px"></div>'
         + '<div class="stats-tl-label" style="bottom:calc(' + bottomPct.toFixed(1) + '% + ' + (sq + LABEL_GAP) + 'px)"><span class="com">' + (s.com || s.sci) + '</span><span class="sci">' + s.sci + '</span></div>'
         + '</div>';
       var showStamp = (i % stride === 0) || (i === C - 1);
@@ -3938,6 +4509,32 @@
       return (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2);
     }).join(' ');
   }
+  // Monotone cubic (Fritsch-Carlson) through the points: a smooth curve that
+  // never overshoots, so a line that only climbs is drawn only climbing.
+  function rhCurve(pts) {
+    var n = pts.length;
+    if (n < 3) return rhPath(pts);
+    var d = [], m = [], i;
+    for (i = 0; i < n - 1; i++) {
+      var dx = pts[i + 1][0] - pts[i][0];
+      d[i] = dx ? (pts[i + 1][1] - pts[i][1]) / dx : 0;
+    }
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (!d[i]) { m[i] = 0; m[i + 1] = 0; continue; }
+      var a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+      if (h > 9) { var t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    var out = 'M' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+    for (i = 0; i < n - 1; i++) {
+      var w = (pts[i + 1][0] - pts[i][0]) / 3;
+      out += ' C' + (pts[i][0] + w).toFixed(2) + ' ' + (pts[i][1] + m[i] * w).toFixed(2)
+        + ' ' + (pts[i + 1][0] - w).toFixed(2) + ' ' + (pts[i + 1][1] - m[i + 1] * w).toFixed(2)
+        + ' ' + pts[i + 1][0].toFixed(2) + ' ' + pts[i + 1][1].toFixed(2);
+    }
+    return out;
+  }
   // Shared line-chart builder: series -> svg + ticks inside the .rh-plot.
   // series: array of {cls, vals} drawn back-to-front; x labels sparse.
   function rhLineChart(host, series, xLabels, yMax) {
@@ -3968,10 +4565,11 @@
         trackY = s.fmtY || fmtN;
         snap = s.vals.map(function (v, i) {
           var fx = s.vals.length > 1 ? i / (s.vals.length - 1) : 0;
-          return { x: fx * span, v: v, xLabel: s.fmtX(i) };
+          return { x: fx * span, v: v, xLabel: s.fmtX(i),
+                   yLabel: s.fmtYAt ? s.fmtYAt(i) : null };
         });
       }
-      return '<path class="' + s.cls + '" d="' + rhPath(pts) + '"/>';
+      return '<path class="' + s.cls + '" d="' + (s.smooth ? rhCurve(pts) : rhPath(pts)) + '"/>';
     }).join('');
     xLabels.forEach(function (l) {
       xt += '<span class="rh-xtick" style="left:calc(26px + (100% - 26px) * ' + (l.f).toFixed(3) + ')">' + l.text + '</span>';
@@ -4040,7 +4638,7 @@
         e.rx.style.transform = 'translate(calc(' + px + 'px - 50%), 2px)';
         e.ry.style.transform = 'translate(0px, calc(' + py + 'px - 50%))';
         e.rx.textContent = p.xLabel;
-        e.ry.textContent = st.model.fmtY(p.v);
+        e.ry.textContent = p.yLabel != null ? p.yLabel : st.model.fmtY(p.v);
       };
       var onMove = function (ev) {
         st.px = ev.clientX;
@@ -4341,7 +4939,7 @@
     renderStatsCalendar();
     requestAnimationFrame(function () {
       var target = document.querySelector('#statsCalendarDays [data-date="' + date + '"]');
-      if (target && !target.disabled) target.focus();
+      if (target && !target.disabled) target.focus({ preventScroll: true });
     });
   }
   function renderHourly() {
@@ -4385,10 +4983,10 @@
       for (var h = rng.from; h <= rng.to; h++) {
         var c = s.hours[h];
         if (c > 0) {
-          // Ink weight mixed from the theme's ink variable; capped so
-          // the count stays readable on the heaviest cell.
-          var mix = Math.round(6 + 39 * (c / maxN));
-          html += '<td style="background:color-mix(in srgb, var(--ink) ' + mix + '%, transparent)">' + c + '</td>';
+          // Blue from the shared chart palette; capped so the count
+          // (in --ink) stays readable on the heaviest cell.
+          var mix = Math.round(10 + 50 * (c / maxN));
+          html += '<td style="background:color-mix(in srgb, var(--viz-1) ' + mix + '%, transparent)">' + c + '</td>';
         } else {
           html += '<td></td>';
         }
@@ -6029,6 +6627,7 @@
   }
   function refreshAll(animate) {
     if (educatorScopeBlocked) return Promise.resolve(false);
+    if (currentView === 3) { loadMore(); loadRunning(); loadPeriod(); }
     var forHours = educatorScopeId() ? 1000000 : currentHours;
     var request = educatorScopeRequest();
     var liveStats = hourlyDate === null || !!educatorScopeId();
@@ -6111,6 +6710,9 @@
       updateStatsDateNav();
       refreshRecent(true);
       refreshStatsContext(true);
+      // The More view's graph follows the same picker. Off-screen it is
+      // left alone and catches up when the view is opened.
+      if (currentView === 3) loadRunning();
     });
   });
 
@@ -6422,7 +7024,7 @@
   var adminUnlockProbeGeneration = 0;
   var pendingAdminNotice = null;
   var adminChannel = null;
-  var educatorsAvailable = false;
+  var educatorsAvailable = true;
 
   try {
     if (window.BroadcastChannel) adminChannel = new BroadcastChannel('avian-admin-auth');
@@ -8848,7 +9450,8 @@
       card.setAttribute('data-active', 'true');
       card.setAttribute('data-pulse', 'true');
       setTimeout(function () { card.removeAttribute('data-pulse'); }, 520);
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // inline: 'nearest' plus the side-scroll guard keep this vertical-only.
+      card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     })();
   }
 
@@ -13103,7 +13706,7 @@
       'load ' + ((sys.uptime || {}).load || []).map(function (n) { return n.toFixed(2); }).join(' / '),
       '', 'clock');
     html += adminCard('cpu temp',
-      sys.temp_c != null ? sys.temp_c.toFixed(1) + '°C' : '-',
+      sys.temp_c != null ? (sys.temp_c * 9 / 5 + 32).toFixed(1) + '°F' : '-',   // Pi reports °C
       sys.hostname + ' - ' + sys.kernel,
       sys.temp_c != null && sys.temp_c > 75 ? 'warn' : '', 'temp');
     html += adminCard('memory used', sys.mem ? sys.mem.used_pct + '%' : '-',

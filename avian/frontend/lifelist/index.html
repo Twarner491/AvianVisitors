@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Life List - Our Bird Friends</title>
+<link rel="icon" type="image/png" href="/favicon.png?v=3">
+<!-- Same light/dark resolver as the main page, so the theme matches. -->
+<script>(function(){var d=document.documentElement,q='(prefers-color-scheme: dark)';
+function systemTheme(){try{return window.matchMedia&&window.matchMedia(q).matches?'dark':'light';}catch(e){return'light';}}
+function preference(){try{var v=localStorage.getItem('bird:theme:v2');if(v==='auto'||v==='light'||v==='dark')return v;var old=localStorage.getItem('bird:theme');return old==='light'||old==='dark'?old:'auto';}catch(e){return'auto';}}
+var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemTheme());})();</script>
+<!-- Absolute paths: this page lives at /LifeList/. -->
+<link rel="stylesheet" href="/styles.css?v=r209">
+<style>
+  /* styles.css locks the collage page so it never scrolls; undo that here. */
+  html, body { height: auto; }
+  body { overflow: auto; }
+  /* Colors come from the shared chart palette in styles.css (--viz-*):
+     aqua = on the list AND heard here, orange = life list only,
+     blue = the station only (heard here, not on the list yet). */
+  :root {
+    --ll-both-mark: var(--viz-3); --ll-list-mark: var(--viz-2); --ll-new-mark: var(--viz-1);
+  }
+  .ll-page { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; color: var(--ink); }
+  .ll-back { color: var(--ink-soft); text-decoration: none; font-size: 15px; margin-right: 16px; }
+  .ll-back:hover { color: var(--ink); }
+  .ll-page h1 { font-weight: 400; margin: 16px 0 8px; }
+  .ll-page h2 { font-weight: 400; font-size: 22px; margin: 0 0 4px; }
+  .ll-sub { color: var(--ink-soft); margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
+  .ll-card { margin: 32px 0 0; padding-top: 24px; border-top: 1px solid var(--hairline); }
+
+  /* Overlap bar */
+  .ll-bar { display: flex; gap: 2px; height: 30px; border-radius: 6px; overflow: hidden; margin: 18px 0 10px; }
+  .ll-bar span { min-width: 3px; }
+  .ll-key { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; color: var(--ink-soft); }
+  .ll-key b { color: var(--ink); font-weight: 400; font-size: 18px; margin-right: 4px; }
+  .ll-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Mosaic */
+  .ll-fam { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 10px; padding: 8px 0;
+            border-bottom: 1px solid var(--hairline); }
+  .ll-fam-name { font-size: 14px; color: var(--ink-soft); padding-top: 4px; }
+  .ll-fam-name small { display: block; font-size: 12px; }
+  .ll-tile { display: inline-block; font: inherit; font-size: 13px; line-height: 1.4; padding: 3px 9px;
+             margin: 0 5px 5px 0; border-radius: 6px; cursor: pointer; background: transparent;
+             color: var(--ink-soft); border: 1px solid var(--hairline); }
+  /* Tinted from the series color; the name itself stays in --ink. */
+  .ll-tile.both { color: var(--ink); background: color-mix(in srgb, var(--ll-both-mark) 20%, var(--paper));
+                  border-color: var(--ll-both-mark); }
+  .ll-tile.list { color: var(--ink); background: color-mix(in srgb, var(--ll-list-mark) 14%, var(--paper));
+                  border-color: color-mix(in srgb, var(--ll-list-mark) 60%, var(--paper)); }
+  .ll-tile.new  { color: var(--ink); background: color-mix(in srgb, var(--ll-new-mark) 16%, var(--paper));
+                  border: 1px dashed var(--ll-new-mark); }
+  .ll-tile[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .ll-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .ll-tile.dim { opacity: .28; }
+  /* Pinned to the bottom of the screen while the mosaic scrolls past. */
+  .ll-detail { position: sticky; bottom: 0; margin: 14px 0 0; padding: 10px 0; font-size: 15px;
+               line-height: 1.5; background: var(--paper); border-top: 1px solid var(--hairline); }
+  .ll-detail:empty { display: none; }
+  .ll-detail i { color: var(--ink-soft); }
+  .ll-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .ll-filter button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+                      background: transparent; color: var(--ink-soft); border: 1px solid var(--hairline); }
+  .ll-filter button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-soft); }
+
+  /* Growth chart */
+  .ll-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .ll-chart text { fill: var(--ink-soft); font-size: 12px; }
+  .ll-grid { stroke: var(--hairline); stroke-width: 1; }
+  .ll-note { color: var(--ink-soft); font-size: 13px; margin-top: 10px; }
+  .ll-empty { color: var(--ink-soft); }
+
+  @media (max-width: 600px) {
+    .ll-fam { grid-template-columns: 1fr; gap: 4px; }
+    .ll-fam-name small { display: inline; margin-left: 6px; }
+  }
+</style>
+</head>
+<body>
+<main class="ll-page">
+  <a class="ll-back" href="/">&larr; collage</a>
+  <a class="ll-back" href="/Graphs/">graphs</a>
+  <h1>Life List</h1>
+  <p class="ll-sub" id="ll-intro">My eBird and Merlin life list, side by side with what the station hears.</p>
+
+  <div class="ll-bar" id="ll-bar" role="img" aria-label="Overlap between the life list and the station"></div>
+  <div class="ll-key" id="ll-key"></div>
+
+  <section class="ll-card" aria-labelledby="mosaic-title">
+    <h2 id="mosaic-title">Every species, by family</h2>
+    <p class="ll-sub">Each tile is one species. Select one for details.</p>
+    <div class="ll-filter" id="ll-filter" role="group" aria-label="Show">
+      <button type="button" data-show="all" aria-pressed="true">All</button>
+      <button type="button" data-show="both" aria-pressed="false">Heard here</button>
+      <button type="button" data-show="list" aria-pressed="false">On list only</button>
+      <button type="button" data-show="new" aria-pressed="false">Not on list yet</button>
+    </div>
+    <div id="ll-mosaic"><p class="ll-empty">loading birds...</p></div>
+    <p class="ll-detail" id="ll-detail" aria-live="polite"></p>
+    <p class="ll-note" id="ll-shaky" hidden></p>
+  </section>
+
+  <section class="ll-card" aria-labelledby="growth-title">
+    <h2 id="growth-title">How the lists have grown</h2>
+    <p class="ll-sub">Running total of species: first seen for the life list, first heard for the station.</p>
+    <div class="ll-key" id="ll-growth-key"></div>
+    <div class="ll-chart" id="ll-growth"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/avian/api/birdnet-api.php';
+  // Station species heard only at low confidence are often misidentifications;
+  // they are left out of the mosaic and the station growth line.
+  var MIN_CONF = 0.7;
+
+  // Bird groups in rough field-guide order, keyed by genus. The eBird export
+  // and BirdNET both lack family names, so the genus decides the row. A genus
+  // missing here lands in "Other"; add it to the right group to move it.
+  var GROUPS = [
+    ['Ducks, geese and swans', 'Dendrocygna Anser Branta Cygnus Aix Spatula Mareca Anas Aythya Somateria Melanitta Bucephala Lophodytes Mergus Oxyura Histrionicus Clangula'],
+    ['Quail, turkeys and grouse', 'Callipepla Colinus Cyrtonyx Oreortyx Meleagris Bonasa Centrocercus Dendragapus Lagopus Tympanuchus Phasianus Alectoris'],
+    ['Grebes and loons', 'Podilymbus Podiceps Aechmophorus Tachybaptus Gavia'],
+    ['Pigeons and doves', 'Columba Patagioenas Streptopelia Columbina Leptotila Zenaida'],
+    ['Cuckoos and roadrunners', 'Geococcyx Coccyzus Crotophaga'],
+    ['Nightjars', 'Chordeiles Phalaenoptilus Antrostomus Nyctidromus'],
+    ['Swifts', 'Chaetura Aeronautes Cypseloides'],
+    ['Hummingbirds', 'Archilochus Calypte Selasphorus Cynanthus Eugenes Lampornis Basilinna Amazilia Leucolia Stellula'],
+    ['Rails, coots and cranes', 'Rallus Porzana Laterallus Gallinula Fulica Porphyrio Antigone Grus'],
+    ['Shorebirds', 'Himantopus Recurvirostra Haematopus Pluvialis Charadrius Numenius Limosa Arenaria Calidris Limnodromus Scolopax Gallinago Actitis Tringa Phalaropus Bartramia'],
+    ['Gulls and terns', 'Larus Leucophaeus Chroicocephalus Rissa Hydroprogne Sterna Thalasseus Gelochelidon Chlidonias Rynchops'],
+    ['Pelicans, cormorants and herons', 'Pelecanus Phalacrocorax Nannopterum Urile Anhinga Ardea Egretta Bubulcus Butorides Nycticorax Nyctanassa Botaurus Ixobrychus Plegadis Eudocimus Mycteria'],
+    ['Vultures', 'Coragyps Cathartes Gymnogyps'],
+    ['Hawks, eagles and kites', 'Pandion Elanus Ictinia Circus Accipiter Astur Buteo Parabuteo Buteogallus Haliaeetus Aquila Geranoaetus Rupornis'],
+    ['Owls', 'Tyto Bubo Megascops Glaucidium Micrathene Athene Strix Asio Aegolius Psiloscops'],
+    ['Trogons and kingfishers', 'Trogon Megaceryle Chloroceryle'],
+    ['Woodpeckers', 'Melanerpes Sphyrapicus Dryobates Leuconotopicus Picoides Dryocopus Colaptes Campephilus'],
+    ['Falcons and parrots', 'Caracara Falco Agapornis Myiopsitta Psittacula Amazona Aratinga Psittacara'],
+    ['Flycatchers', 'Camptostoma Contopus Empidonax Sayornis Pyrocephalus Myiarchus Tyrannus Pitangus Myiodynastes Mitrephanes'],
+    ['Shrikes and vireos', 'Lanius Vireo'],
+    ['Jays, crows and ravens', 'Gymnorhinus Cyanocitta Aphelocoma Perisoreus Pica Nucifraga Corvus'],
+    ['Chickadees, titmice and allies', 'Poecile Baeolophus Auriparus Psaltriparus'],
+    ['Larks and swallows', 'Eremophila Alauda Progne Tachycineta Riparia Stelgidopteryx Petrochelidon Hirundo'],
+    ['Kinglets and waxwings', 'Regulus Corthylio Bombycilla Phainopepla Ptiliogonys'],
+    ['Nuthatches, creepers and gnatcatchers', 'Sitta Certhia Polioptila'],
+    ['Wrens', 'Salpinctes Catherpes Troglodytes Cistothorus Thryothorus Thryomanes Campylorhynchus'],
+    ['Mockingbirds, thrashers and starlings', 'Mimus Toxostoma Oreoscoptes Dumetella Sturnus Acridotheres'],
+    ['Thrushes', 'Sialia Myadestes Catharus Hylocichla Turdus Ixoreus'],
+    ['Old World sparrows and pipits', 'Passer Anthus Motacilla'],
+    ['Finches', 'Coccothraustes Pinicola Haemorhous Carpodacus Leucosticte Loxia Acanthis Spinus'],
+    ['Sparrows, juncos and towhees', 'Calcarius Rhynchophanes Plectrophenax Peucaea Ammodramus Spizella Chondestes Calamospiza Amphispiza Artemisiospiza Passerella Junco Zonotrichia Pooecetes Passerculus Centronyx Melospiza Melozone Aimophila Pipilo Spizelloides'],
+    ['Blackbirds and orioles', 'Xanthocephalus Sturnella Icterus Agelaius Molothrus Euphagus Quiscalus Dolichonyx'],
+    ['Warblers', 'Seiurus Helmitheros Parkesia Vermivora Mniotilta Protonotaria Limnothlypis Leiothlypis Oreothlypis Geothlypis Setophaga Basileuterus Cardellina Myioborus Icteria Peucedramus'],
+    ['Tanagers, cardinals and grosbeaks', 'Piranga Cardinalis Pheucticus Passerina Spiza']
+  ];
+  var GENUS = {};
+  GROUPS.forEach(function (g, i) { g[1].split(' ').forEach(function (genus) { GENUS[genus] = i; }); });
+  var OTHER = GROUPS.length;
+  function groupOf(sci) { var g = GENUS[String(sci).split(' ')[0]]; return g === undefined ? OTHER : g; }
+  function groupName(i) { return i === OTHER ? 'Other' : GROUPS[i][0]; }
+
+  function getJSON(url) {
+    return fetch(url, { credentials: 'same-origin', cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function svg(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  var fmtDay = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  var fmtMon = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', timeZone: 'UTC' });
+  function day(s) { return new Date(String(s).slice(0, 10) + 'T12:00:00Z'); }
+  function nice(s) { return s ? fmtDay.format(day(s)) : ''; }
+  function key(sci) { return String(sci || '').trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase(); }
+  function regions(r) { return String(r || '').split(',').filter(Boolean).map(function (x) { return x.replace(/^US-/, ''); }).join(', '); }
+  function calls(n) { n = Number(n) || 0; return n.toLocaleString() + (n === 1 ? ' call' : ' calls'); }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  // ---- Overlap bar --------------------------------------------------------
+  function drawBar(nBoth, nList, nNew) {
+    var parts = [
+      [nBoth, '--ll-both-mark', 'on the list and heard here'],
+      [nList, '--ll-list-mark', 'on the list only'],
+      [nNew, '--ll-new-mark', 'heard here, not on the list yet']
+    ];
+    var bar = document.getElementById('ll-bar'), keyEl = document.getElementById('ll-key');
+    bar.textContent = ''; keyEl.textContent = '';
+    parts.forEach(function (p) {
+      if (p[0]) {
+        var s = el('span');
+        s.style.flex = p[0];
+        s.style.background = 'var(' + p[1] + ')';
+        s.title = p[0] + ' ' + p[2];
+        bar.appendChild(s);
+      }
+      var k = el('span');
+      var sw = el('span', 'll-sw'); sw.style.background = 'var(' + p[1] + ')';
+      k.appendChild(sw); k.appendChild(el('b', null, String(p[0]))); k.appendChild(document.createTextNode(' ' + p[2]));
+      keyEl.appendChild(k);
+    });
+    bar.setAttribute('aria-label', nBoth + ' species on the list and heard here, ' + nList +
+      ' on the list only, ' + nNew + ' heard here but not on the list yet');
+  }
+
+  // ---- Mosaic -------------------------------------------------------------
+  var tiles = [], detail;
+  function drawMosaic(items) {
+    var rows = {};
+    items.forEach(function (it) { (rows[it.group] = rows[it.group] || []).push(it); });
+    var box = document.getElementById('ll-mosaic');
+    box.textContent = '';
+    detail = document.getElementById('ll-detail');
+    Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).forEach(function (g) {
+      var list = rows[g].sort(function (a, b) { return a.order - b.order || a.com.localeCompare(b.com); });
+      var row = el('div', 'll-fam');
+      var name = el('div', 'll-fam-name', groupName(g));
+      name.appendChild(el('small', null, list.length + ' species'));
+      var cell = el('div');
+      list.forEach(function (it) {
+        var t = el('button', 'll-tile ' + it.kind, it.com);
+        t.type = 'button';
+        t.setAttribute('aria-pressed', 'false');
+        t.dataset.kind = it.kind;
+        t.addEventListener('click', function () { select(t, it); });
+        tiles.push(t);
+        cell.appendChild(t);
+      });
+      row.appendChild(name); row.appendChild(cell);
+      box.appendChild(row);
+    });
+  }
+  function select(tile, it) {
+    tiles.forEach(function (t) { t.setAttribute('aria-pressed', t === tile ? 'true' : 'false'); });
+    detail.textContent = '';
+    detail.appendChild(document.createTextNode(it.com + ' '));
+    detail.appendChild(el('i', null, it.sci));
+    var bits = [];
+    if (it.life) {
+      bits.push('first seen ' + nice(it.life.first));
+      bits.push(it.life.checklists + (Number(it.life.checklists) === 1 ? ' eBird checklist' : ' eBird checklists'));
+      if (it.life.regions) bits.push(regions(it.life.regions));
+    }
+    if (it.station) bits.push(calls(it.station.n) + ' here, first heard ' + nice(it.station.first_seen) +
+      ', last ' + nice(it.station.last_seen));
+    else bits.push('not heard by the station yet');
+    if (it.kind === 'new') bits.unshift('not on the life list yet');
+    detail.appendChild(document.createTextNode(' · ' + bits.join(' · ')));
+  }
+  function wireFilter() {
+    var buttons = document.querySelectorAll('#ll-filter button');
+    Array.prototype.forEach.call(buttons, function (b) {
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(buttons, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        var show = b.dataset.show;
+        tiles.forEach(function (t) { t.classList.toggle('dim', show !== 'all' && t.dataset.kind !== show); });
+      });
+    });
+  }
+
+  // ---- Growth chart (hand-drawn SVG, no chart library) ---------------------
+  function monthIndex(d) { return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function cumulative(dates, m0, m1) {
+    var perMonth = {};
+    dates.forEach(function (d) { var m = monthIndex(d); perMonth[m] = (perMonth[m] || 0) + 1; });
+    var out = [], total = 0;
+    for (var m = m0; m <= m1; m++) { total += perMonth[m] || 0; out.push(total); }
+    return out;
+  }
+  function drawGrowth(lifeDates, stationDates) {
+    var box = document.getElementById('ll-growth'), keyEl = document.getElementById('ll-growth-key');
+    var all = lifeDates.concat(stationDates);
+    if (!all.length) { box.appendChild(el('p', 'll-empty', 'No dates yet.')); return; }
+    var m0 = Math.min.apply(null, all.map(monthIndex));
+    var m1 = monthIndex(new Date());
+    if (m1 <= m0) m1 = m0 + 1;
+    var series = [
+      { name: 'Life list (first seen)', color: css('--ll-list-mark'), dash: '', data: cumulative(lifeDates, m0, m1) },
+      { name: 'Station (first heard)', color: css('--ll-new-mark'), dash: '6 4', data: cumulative(stationDates, m0, m1) }
+    ];
+    var W = 900, H = 260, L = 40, R = 16, T = 12, B = 30;
+    var n = m1 - m0, maxY = Math.max(5, Math.max.apply(null, series.map(function (se) { return se.data[se.data.length - 1]; })));
+    var step = maxY <= 20 ? 5 : maxY <= 60 ? 10 : maxY <= 150 ? 25 : 50;
+    var top = Math.ceil(maxY / step) * step;
+    function x(i) { return L + (W - L - R) * i / n; }
+    function y(v) { return T + (H - T - B) * (1 - v / top); }
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
+    for (var v = 0; v <= top; v += step) {
+      s.appendChild(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), 'class': 'll-grid' }));
+      var t = svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = v; s.appendChild(t);
+    }
+    var every = Math.max(1, Math.ceil(n / 8));
+    for (var i = 0; i <= n; i += every) {
+      var mi = m0 + i, d = new Date(Date.UTC(Math.floor(mi / 12), mi % 12, 15));
+      var lab = svg('text', { x: x(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : 'middle' });
+      lab.textContent = fmtMon.format(d); s.appendChild(lab);
+    }
+    series.forEach(function (se) {
+      if (!se.data[se.data.length - 1]) return;
+      var dpath = '';
+      se.data.forEach(function (v, i) {
+        dpath += (i === 0 ? 'M' : 'H' + x(i).toFixed(1) + 'V') + (i === 0 ? x(0).toFixed(1) + ' ' + y(v).toFixed(1) : y(v).toFixed(1));
+      });
+      s.appendChild(svg('path', { d: dpath, fill: 'none', stroke: se.color, 'stroke-width': 2.5,
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': se.dash }));
+      var last = se.data[se.data.length - 1];
+      s.appendChild(svg('circle', { cx: x(n), cy: y(last), r: 4, fill: se.color }));
+    });
+    var summary = series.map(function (se) { return se.name + ': ' + se.data[se.data.length - 1] + ' species'; }).join('; ');
+    s.setAttribute('aria-label', 'Running total of species since ' + fmtMon.format(new Date(Date.UTC(Math.floor(m0 / 12), m0 % 12, 15))) + '. ' + summary);
+    box.appendChild(s);
+    series.forEach(function (se) {
+      var k = el('span');
+      var sw = el('span', 'll-sw'); sw.style.background = se.color;
+      k.appendChild(sw); k.appendChild(el('b', null, String(se.data[se.data.length - 1])));
+      k.appendChild(document.createTextNode(' ' + se.name));
+      keyEl.appendChild(k);
+    });
+  }
+
+  // ---- Load and assemble ----------------------------------------------------
+  Promise.all([getJSON(API + '?action=ebird'), getJSON(API + '?action=lifelist')])
+    .then(function (res) {
+      var life = res[0].species || [], station = res[1].species || [];
+      if (!life.length) throw new Error('no life list imported');
+      if (res[0].imported) document.getElementById('ll-intro').textContent += ' List updated ' + nice(res[0].imported) + '.';
+
+      var heard = {}, shaky = 0;
+      station.forEach(function (s) {
+        if (Number(s.best_conf) >= MIN_CONF) heard[key(s.sci)] = s; else shaky++;
+      });
+      var items = [], listed = {};
+      life.forEach(function (s) {
+        var k = key(s.sci), st = heard[k];
+        listed[k] = true;
+        items.push({ com: s.com, sci: s.sci, group: groupOf(s.sci), order: Number(s.taxon_order) || 1e9,
+                     kind: st ? 'both' : 'list', life: s, station: st });
+      });
+      Object.keys(heard).forEach(function (k) {
+        if (listed[k]) return;
+        var s = heard[k];
+        items.push({ com: s.com, sci: s.sci, group: groupOf(s.sci), order: 1e9, kind: 'new', station: s });
+      });
+
+      var count = { both: 0, list: 0, 'new': 0 };
+      items.forEach(function (it) { count[it.kind]++; });
+      drawBar(count.both, count.list, count['new']);
+      drawMosaic(items);
+      wireFilter();
+      if (shaky) {
+        var note = document.getElementById('ll-shaky');
+        note.hidden = false;
+        note.textContent = shaky + ' more species heard only at low confidence (under ' +
+          Math.round(MIN_CONF * 100) + '%) are left out.';
+      }
+      drawGrowth(life.map(function (s) { return day(s.first); }),
+                 Object.keys(heard).map(function (k) { return day(heard[k].first_seen); }));
+    })
+    .catch(function () {
+      document.getElementById('ll-mosaic').textContent = '';
+      document.getElementById('ll-mosaic').appendChild(el('p', 'll-empty',
+        'The life list has not been imported yet, or the station is unreachable.'));
+    });
+})();
+</script>
+</body>
+</html>
