@@ -75,9 +75,9 @@
       "name": "Evolutionary Impressionist - Canada",
       "version": "1.0.0",
       "manifest": {
-        "sha256": "e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8",
+        "sha256": "3e638bc1c22b47dae0433030ce1e8a1641afaff31b0e1e1639d0fa99af94775c",
         "bytes": 229003,
-        "url": "https://avianvisitors.com/api/bundles/manifests/e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8.json"
+        "url": "https://avianvisitors.com/api/bundles/manifests/3e638bc1c22b47dae0433030ce1e8a1641afaff31b0e1e1639d0fa99af94775c.json"
       },
       "availability": "installable"
     },
@@ -86,9 +86,9 @@
       "name": "Evolutionary Impressionist - United States",
       "version": "1.0.0",
       "manifest": {
-        "sha256": "53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8",
+        "sha256": "ac4dbe0942bee1855d9171e2a0f9228e77f53821f41662556a326b67c1ec29b4",
         "bytes": 383838,
-        "url": "https://avianvisitors.com/api/bundles/manifests/53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8.json"
+        "url": "https://avianvisitors.com/api/bundles/manifests/ac4dbe0942bee1855d9171e2a0f9228e77f53821f41662556a326b67c1ec29b4.json"
       },
       "availability": "installable"
     },
@@ -97,9 +97,9 @@
       "name": "Evolutionary Impressionist - Mexico",
       "version": "1.0.0",
       "manifest": {
-        "sha256": "7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd",
+        "sha256": "23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd",
         "bytes": 365308,
-        "url": "https://avianvisitors.com/api/bundles/manifests/7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd.json"
+        "url": "https://avianvisitors.com/api/bundles/manifests/23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd.json"
       },
       "availability": "installable"
     }

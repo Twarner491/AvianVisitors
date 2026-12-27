@@ -1,4 +1,5 @@
 """Real Chromium regression for PNGs that stall after their first rows."""
+import base64
 import functools
 import http.server
 import importlib.util
@@ -68,6 +69,13 @@ def station():
             if url.path == "/avian/api/bundle-assets.php":
                 # Included artwork uses the supported legacy table path.
                 return self.send_error(404)
+            if url.path == "/masks.json" and state.get("detached_ink"):
+                # A dot above a solid body, for both possible poses.
+                bits = bytes([128, 0, 0] + [255] * 8)
+                mask = {"w": 8, "h": 11, "bits": base64.b64encode(bits).decode()}
+                masks = json.loads((ROOT / "avian/frontend/masks.json").read_text())
+                masks.update({"corvus-brachyrhynchos" + suffix: mask for suffix in ("", "-2")})
+                return self.send(json.dumps(masks).encode(), "application/json")
             if url.path == "/avian/api/birdnet-api.php":
                 data = {}
                 if urllib.parse.parse_qs(url.query).get("action") == ["stats"]:
@@ -164,6 +172,15 @@ def test_stalled_png_keeps_previous_capture(shooter, station, tmp_path, monkeypa
     assert started.is_set(), "the PNG must actually begin transferring"
     assert not screenshots
     assert output.read_bytes() == previous
+
+
+def test_detached_ink_still_captures_named_bird(shooter, station, tmp_path):
+    url, _, state, _ = station
+    state.update(detached_ink=True, release_after=0.01)
+    output = tmp_path / "named.png"
+    shooter.shoot(url, str(output), bird_names=True, timeout_ms=10000, dsf=1)
+    with Image.open(output) as image:
+        assert image.size == (600, 800)
 
 
 def test_slow_png_captures_full_bird_after_transfer(shooter, station, tmp_path, monkeypatch):

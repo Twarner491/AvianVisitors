@@ -275,15 +275,15 @@ class FrameBundleRuntimeTests(unittest.TestCase):
                 365241,
             ),
             "official-evolutionary-impressionist-ca": (
-                "e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8",
+                "3e638bc1c22b47dae0433030ce1e8a1641afaff31b0e1e1639d0fa99af94775c",
                 229003,
             ),
             "official-evolutionary-impressionist-us": (
-                "53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8",
+                "ac4dbe0942bee1855d9171e2a0f9228e77f53821f41662556a326b67c1ec29b4",
                 383838,
             ),
             "official-evolutionary-impressionist-mx": (
-                "7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd",
+                "23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd",
                 365308,
             ),
             "official-birds-of-america": (
