@@ -60,7 +60,7 @@ install_birdnet() {
   pip3 install wheel
   get_tf_whl
   LOOP_COUNT=2
-  while ! pip3 install -U -r ./requirements_custom.txt
+   while ! pip3 install --resume-retries 5 -U -r ./requirements_custom.txt
   do
     LOOP_COUNT=$(( LOOP_COUNT - 1 ))
     pip3 cache purge
