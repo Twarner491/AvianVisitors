@@ -1,7 +1,7 @@
 {
   "format": "avian-visitors-bundle-catalog",
   "format_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-27",
   "object_base_url": "https://avianvisitors.com/api/bundles/objects/",
   "packs": [
     {
@@ -222,71 +222,17 @@
       "source_url": "https://avianvisitors.com/bundles/assets/credits/official-japanese-woodblock-mx.md"
     },
     {
-      "id": "official-western-us-impressionist",
+      "id": "official-evolutionary-impressionist-ca",
+      "name": "Evolutionary Impressionist - Canada",
       "version": "1.0.0",
-      "name": "Evolutionary Impressionist",
-      "description": "333 species for the United States and western Canada.",
+      "manifest": {
+        "sha256": "e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8",
+        "bytes": 229003,
+        "url": "https://avianvisitors.com/api/bundles/manifests/e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8.json"
+      },
+      "availability": "installable",
       "creator": "Avian Visitors",
       "repository_url": "https://github.com/Twarner491/AvianVisitors",
-      "coverage": {
-        "label": "United States and western Canada",
-        "group": "North America",
-        "region_codes": [
-          "US-AL",
-          "US-AK",
-          "US-AZ",
-          "US-AR",
-          "US-CA",
-          "US-CO",
-          "US-CT",
-          "US-DE",
-          "US-FL",
-          "US-GA",
-          "US-HI",
-          "US-ID",
-          "US-IL",
-          "US-IN",
-          "US-IA",
-          "US-KS",
-          "US-KY",
-          "US-LA",
-          "US-ME",
-          "US-MD",
-          "US-MA",
-          "US-MI",
-          "US-MN",
-          "US-MS",
-          "US-MO",
-          "US-MT",
-          "US-NE",
-          "US-NV",
-          "US-NH",
-          "US-NJ",
-          "US-NM",
-          "US-NY",
-          "US-NC",
-          "US-ND",
-          "US-OH",
-          "US-OK",
-          "US-OR",
-          "US-PA",
-          "US-RI",
-          "US-SC",
-          "US-SD",
-          "US-TN",
-          "US-TX",
-          "US-UT",
-          "US-VT",
-          "US-VA",
-          "US-WA",
-          "US-WV",
-          "US-WI",
-          "US-WY",
-          "US-DC",
-          "CA-AB",
-          "CA-BC"
-        ]
-      },
       "style": {
         "id": "evolutionary-impressionist",
         "name": "Evolutionary Impressionist",
@@ -302,22 +248,86 @@
           "sketch"
         ]
       },
-      "search_terms": [
-        "united states",
-        "western canada",
-        "west coast",
-        "east coast"
-      ],
-      "species_count": 333,
-      "license": "CC-BY-NC-SA-4.0",
-      "archive_bytes": 298432679,
+      "description": "Perched and flying illustrations for Canada, the United States and Mexico.",
       "review": "official",
-      "availability": "installable",
-      "manifest": {
-        "url": "https://avianvisitors.com/api/bundles/manifests/9d071dba2ef81084d483374a13c852785faa64898b9db461e7b28abb4c7d426b.json",
-        "sha256": "9d071dba2ef81084d483374a13c852785faa64898b9db461e7b28abb4c7d426b"
+      "archive_bytes": 269426538,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 404,
+      "coverage": {
+        "group": "North America",
+        "label": "Canada",
+        "region_codes": [
+          "CA"
+        ]
       },
-      "preview_url": "/assets/bundle-catalog/bundle-previews/impressionist-corvus-brachyrhynchos.png",
+      "previews": [
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-0.png",
+          "common_name": "Steller's Jay",
+          "scientific_name": "Cyanocitta stelleri"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-1.png",
+          "common_name": "Anna's Hummingbird",
+          "scientific_name": "Calypte anna"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-2.png",
+          "common_name": "Great Blue Heron",
+          "scientific_name": "Ardea herodias"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-3.png",
+          "common_name": "Western Tanager",
+          "scientific_name": "Piranga ludoviciana"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-4.png",
+          "common_name": "Northern Flicker",
+          "scientific_name": "Colaptes auratus"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/impressionist-corvus-brachyrhynchos.png"
+    },
+    {
+      "id": "official-evolutionary-impressionist-us",
+      "name": "Evolutionary Impressionist - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8",
+        "bytes": 383838,
+        "url": "https://avianvisitors.com/api/bundles/manifests/53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "id": "evolutionary-impressionist",
+        "name": "Evolutionary Impressionist",
+        "category": "Experimental",
+        "tags": [
+          "drawing",
+          "energetic",
+          "evolved",
+          "expressive",
+          "gestural",
+          "loose",
+          "scribble",
+          "sketch"
+        ]
+      },
+      "description": "Perched and flying illustrations for Canada, the United States and Mexico.",
+      "review": "official",
+      "archive_bytes": 425417203,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 676,
+      "coverage": {
+        "group": "North America",
+        "label": "United States",
+        "region_codes": [
+          "US"
+        ]
+      },
       "previews": [
         {
           "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-0.png",
@@ -349,7 +359,81 @@
           "common_name": "Barn Owl",
           "scientific_name": "Tyto alba"
         }
-      ]
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/impressionist-corvus-brachyrhynchos.png"
+    },
+    {
+      "id": "official-evolutionary-impressionist-mx",
+      "name": "Evolutionary Impressionist - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd",
+        "bytes": 365308,
+        "url": "https://avianvisitors.com/api/bundles/manifests/7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "id": "evolutionary-impressionist",
+        "name": "Evolutionary Impressionist",
+        "category": "Experimental",
+        "tags": [
+          "drawing",
+          "energetic",
+          "evolved",
+          "expressive",
+          "gestural",
+          "loose",
+          "scribble",
+          "sketch"
+        ]
+      },
+      "description": "Perched and flying illustrations for Canada, the United States and Mexico.",
+      "review": "official",
+      "archive_bytes": 397675131,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 642,
+      "coverage": {
+        "group": "North America",
+        "label": "Mexico",
+        "region_codes": [
+          "MX"
+        ]
+      },
+      "previews": [
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-0.png",
+          "common_name": "Steller's Jay",
+          "scientific_name": "Cyanocitta stelleri"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-1.png",
+          "common_name": "Anna's Hummingbird",
+          "scientific_name": "Calypte anna"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-2.png",
+          "common_name": "Great Blue Heron",
+          "scientific_name": "Ardea herodias"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-3.png",
+          "common_name": "Western Tanager",
+          "scientific_name": "Piranga ludoviciana"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-4.png",
+          "common_name": "Northern Flicker",
+          "scientific_name": "Colaptes auratus"
+        },
+        {
+          "url": "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-5.png",
+          "common_name": "Barn Owl",
+          "scientific_name": "Tyto alba"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/impressionist-corvus-brachyrhynchos.png"
     },
     {
       "archive_bytes": 820343429,

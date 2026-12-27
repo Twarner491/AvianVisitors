@@ -1,7 +1,7 @@
 {
   "format": "avian-visitors-frame-bundle-catalog",
   "format_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-27",
   "object_base_url": "https://avianvisitors.com/api/bundles/objects/",
   "packs": [
     {
@@ -67,6 +67,39 @@
         "sha256": "d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131",
         "bytes": 365241,
         "url": "https://avianvisitors.com/api/bundles/manifests/d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-evolutionary-impressionist-ca",
+      "name": "Evolutionary Impressionist - Canada",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8",
+        "bytes": 229003,
+        "url": "https://avianvisitors.com/api/bundles/manifests/e20c1940a264bd4b50f82ae4229f956b997804f065f07de4615b949d0de570a8.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-evolutionary-impressionist-us",
+      "name": "Evolutionary Impressionist - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8",
+        "bytes": 383838,
+        "url": "https://avianvisitors.com/api/bundles/manifests/53b21da9ff46a61370b0d9a525d60c559157c553b249bd6b254fe77e46ef06b8.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-evolutionary-impressionist-mx",
+      "name": "Evolutionary Impressionist - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd",
+        "bytes": 365308,
+        "url": "https://avianvisitors.com/api/bundles/manifests/7b31d14bd82ba50c8d200ee5fb5e5ff0e651f2a00b03f4c0e3fed1a6adb005fd.json"
       },
       "availability": "installable"
     }

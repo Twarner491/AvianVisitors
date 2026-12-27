@@ -48,12 +48,17 @@ def catalog_page(request):
             browser.close()
 
 
+@pytest.mark.parametrize("style", ["Japanese Woodblock", "Evolutionary Impressionist"])
 @pytest.mark.parametrize("label,code", [("Canada", "ca"), ("United States", "us"), ("Mexico", "mx")])
-def test_official_country_command(catalog_page, label, code):
+def test_official_country_command(catalog_page, label, code, style):
     page, panel = catalog_page
+    slug = style.lower().replace(" ", "-")
+    if style != "Japanese Woodblock":
+        page.get_by_role("button", name=f"{style} Official", exact=True).click()
+        panel = page.locator(f"#style-panel-{slug}")
     panel.locator(".bundle-command-trigger").click()
     panel.get_by_role("checkbox", name=label, exact=True).check()
-    expected = f"sudo avian-bundle use 'official-japanese-woodblock-{code}'"
+    expected = f"sudo avian-bundle use 'official-{slug}-{code}'"
     pw.expect(panel.get_by_role("dialog", name="Install command").locator("code")).to_have_text(expected)
     assert page.evaluate("navigator.clipboard.readText()") == expected
 
