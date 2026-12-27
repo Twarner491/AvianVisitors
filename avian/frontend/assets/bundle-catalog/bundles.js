@@ -322,7 +322,10 @@
 
   function rebuildBundles() {
     const installedById = new Map(installedPackPresentations.map((pack) => [pack.id, pack]));
-    const hostedBundles = discoveredBundles.filter((pack) => pack.installable);
+    // Keep an installed legacy edition accessible, but offer the official country packs to new users.
+    const regionalHoliday = discoveredBundles.some((pack) => pack.id === "official-holiday-woodblock-us" && pack.installable);
+    const hostedBundles = discoveredBundles.filter((pack) => pack.installable &&
+      (pack.id !== "holiday-woodblock" || !regionalHoliday || installedById.has(pack.id)));
     const seen = new Set(hostedBundles.map((pack) => pack.id));
     bundles = hostedBundles.map((pack) => {
       const installed = installedById.get(pack.id);

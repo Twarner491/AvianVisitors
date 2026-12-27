@@ -26,7 +26,7 @@ class StationBundleCatalogTests(unittest.TestCase):
     def test_catalog_contains_only_reviewed_packs(self) -> None:
         countries = {
             f"official-{style}-{code}": (style, label, count)
-            for style in ("japanese-woodblock", "evolutionary-impressionist")
+            for style in ("japanese-woodblock", "evolutionary-impressionist", "holiday-woodblock")
             for code, label, count in (("ca", "Canada", 404), ("us", "United States", 676), ("mx", "Mexico", 642))
         }
         packs = {pack["id"]: pack for pack in self.catalog["packs"]}
@@ -62,10 +62,11 @@ class StationBundleCatalogTests(unittest.TestCase):
                 self.assertEqual(len(pack["previews"]), 5 if pack["id"].endswith("-ca") else 6)
 
         for code in ("ca", "us", "mx"):
-            self.assertEqual(
-                packs[f"official-evolutionary-impressionist-{code}"]["species"],
-                packs[f"official-japanese-woodblock-{code}"]["species"],
-            )
+            for style in ("evolutionary-impressionist", "holiday-woodblock"):
+                self.assertEqual(
+                    packs[f"official-{style}-{code}"]["species"],
+                    packs[f"official-japanese-woodblock-{code}"]["species"],
+                )
 
         self.assertIn("Poecile carolinensis", packs["official-japanese-woodblock-us"]["species"])
         kit = json.loads((ROOT / "frame/vendor/catalog-v1.json").read_text(encoding="utf-8"))

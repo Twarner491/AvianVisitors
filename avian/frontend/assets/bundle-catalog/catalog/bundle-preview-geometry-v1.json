@@ -93,6 +93,96 @@
       "render_url": "/assets/bundle-catalog/bundle-previews/collage/birds-of-america-5.9443d7986da455bc2d83e957e528a1b09fa27bb45e0cd2ee15169e917bbaa7e5.png",
       "sha256": "9443d7986da455bc2d83e957e528a1b09fa27bb45e0cd2ee15169e917bbaa7e5"
     },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-0.png": {
+      "dims": [
+        381,
+        460
+      ],
+      "mask": {
+        "bits": "AAAAAAAAA+AAAAAAAAAAAD+AAAAAAAAAAAf+AAAAAAAAAAB/+AAAAAAAAAAD/+AAAAAAAAAAP/+AAAAAAAAAAf/8AAAAAAAAAA7/8AAAAAAAAADn/8AAAAAAAAAPP/4AAAAAAAAAef/4AAAAAAAAB8//8AAAAAAAAD7//4AAAAAAAADn//wAAAAAAAAAP//gAAAAAAAAAf/4AAAAAAAAAA//8AAAAAAAAAH///4AAAAAAAAP///8AAAAAAAA////wAAAAAAAD///+AAAAAAAAP///gAAAAAAAAf///AAAAAAAAB///8AAAAAAAAD///4AAAAAAAAP///gAAAAAAAAf//+AAAAAAAAB///8AAAAAAAAD///wAAAAAAAAP///gAAAAAAAA////AAAAAAAAD///+AAAAAAAAf///8AAAAAAAB////4AAAAAAAH////4AAAAAAA/////wAAAAAAD/////gAAAAAAP/////AAAAAAA/////+AAAAAAD/////+AAAAAAH/////8AAAAAAf/////4AAAAAB//////wAAAAAH//////gAAAAAP//////AAAAAA//////8AAAAAD//////4AAAAAP//////wAAAAA///////gAAAAB//////+AAAAAH//////8AAAAAf//////4AAAAA///////gAAAAD///////AAAAAH//////8AAAAAf//////4AAAAA///////gAAAAD///////AAAAAH//////8AAAAAP//////wAAAAAf//////AAAAAB//////8AAAAAD//////wAAAAAP//////AAAAAA//////4AAAAAD//////gAAAAAP/////+AAAAAA//////wAAAAAB/////8AAAAAAH//7//8AAAAAAd//DyAP4AAAAAH/8DwAB8AAAAAf/gBwAP8AAAAA/+AA4Bw8AAAAD/4AAcGB4AAAAP/wAAcIHgAAAA//AAAeAuAAAAD/8AAB+B8AAAAH/4AAOeDQAAAAf/gAAZ0AAAAAB/+AABD4AAAAAH/8AAAPAAAAAAP/wAAB+AAAAAA//AAADgAAAAAD/+AAAAAAAAAAP/4AAAAAAAAAAf/gAAAAAAAAAB/+AAAAAAAAAAH/8AAAAAAAAAAP/wAAAAAAAAAA//AAAAAAAAAAA/8AAAAAAAAAAAYAAAAAAAAAAAAA=",
+        "encoding": "msb-first-row-major-base64",
+        "h": 93,
+        "sha256": "305332526265c6e728317d7d965e8a8307144f55604f298c0e69908a5c761e5a",
+        "w": 77
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-0.09c7c3fe948159faed478f24626421500e799607432a59f41f1ed39f2a3b3b78.png",
+      "sha256": "09c7c3fe948159faed478f24626421500e799607432a59f41f1ed39f2a3b3b78"
+    },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-1.png": {
+      "dims": [
+        460,
+        332
+      ],
+      "mask": {
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAOYAAAAAAAAAAAAAP+AAAAAAAAAAAAAH/gAAAAAAAAAAAAH/+YAAAAAAAAAAAD//hgAAAAAAAAAAB//4PAAAAAAAAAAA///D/AAAAAAAAAAf//wP+AAAAAAAAAP//8A/+AAAAAAAAH///AD/8AAAAAAAB///4Af/8AAAAAAA///+AB//4AAAAAAf///gAH//wAAAAAH///4AAf//gAAAAD///+AAB///AAAAA////gAAH//+P4AAP///wAAAf//7/wAD///8AAAB////+AAf///AAAAH////4AH///gAAAAP////AA///4AAAAA////8AP//8AAAAAB////gB//+AAAAAAD///8Af//gAAAAAAP///AH//+AAAAAAAf//4A///gAAAAAAA///wP//8AAAAAAAH///v///gAAAAAAM///////8AAAAAABz///////gAAAAAAH///////8AAAAAAPx///////AAAAAAA+H//////4AAAAAAJgf/////+AAAAAACcB//////wAAAAAAzAH/////8AAAAAAEIAP/////gAAAAABhAA/////8AAAAAA+IAH/////wAAAAAPxgAf///+eAAAAAB+OAD////4QAAAAAPx8AP////gAAAAAA8fgA////+AAAAAABD+AD////4AAAAAAA/wAP////AAAAAAAH+AA////8AAAAAAA/wAD////gAAAAAAD+AAP///+AAAAAAAPgAA////+AAAAAAAAAAB////4AAAAAAAAAAH////gAAAAAAAAAAP///4AAAAAAAAAAA////gAAAAAAAAAAD///8AAAAAAAAAAAH///wAAAAAAAAAAAT//8AAAAAAAAAAADh/+AAAAAAAAAAAAeA4AAAAAAAAAAAAD+DwAAAAAAAAAAAAfgfAAAAAAAAAAAAB8D8AAAAAAAAAAAAPgfwAAAAAAAAAAAA8A4AAAAAAAAAAAAEACAAAAAAAAAAAAAAAAAAAA=",
+        "encoding": "msb-first-row-major-base64",
+        "h": 67,
+        "sha256": "b4e0b592e4ba2f5794f9c6bd3f41064c8d5b4a1036d34db600ecd158761f8b72",
+        "w": 93
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-1.032e9bd43751983d8b14fa03e456b64ae726ff03633f00c17ef8c43cb52d0241.png",
+      "sha256": "032e9bd43751983d8b14fa03e456b64ae726ff03633f00c17ef8c43cb52d0241"
+    },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-2.png": {
+      "dims": [
+        257,
+        460
+      ],
+      "mask": {
+        "bits": "AA+AAAAAAAP8AAAAAAB/8AAAAAAf/4AAAAAD//wAAAAAf//gAAAAB///AAAAAP//8AAAAA///4AAAAH///wAAAAf///gAAAB9//+AAAAHj//8AAAAeP//4AAADw///4AAAfD///wAAD+P///AAAP4///+AAA/n///4AAD+////AAAHz//+AAAAeP//8AAAAA///8AAAAD///wAAAAP///gAAAB////AAAAP///8AAAA////wAAAD////gAAAP///+AAAB////4AAAH////gAAAf////AAAB////8AAAH////wAAAf////AAAB////8AAAH////4AAAf////gAAB/////AAAH////8AAAP////8AAB/////4AAH/////wAAf/////gAB//////AAH/////8AAf/////4AA//////wAD//////AAP/////+AA//////4AD//////gAP//////AA//////8AD//////wAH//////gAf/////+AB//////4AH//////wAP/////+AAf/////4AAf/////gAB//////AAD/////8AAH/////wAAP/////AAAf////+AAB/////wAAD/////AAAH////+AAAP////4AAA/////gAAB////+AAAD////wAAAP////AAAA////8AAAH////gAAH////+AAA/////4AADz////gAACbj///AAAAMH//+AAAAgP//8AAACAP//4AAAAAf//gAAAAB///AAAAAH//8AAAAAf//gAAAAB//+AAAAAD/jAAAAAAB+AAAAAAABwAA=",
+        "encoding": "msb-first-row-major-base64",
+        "h": 93,
+        "sha256": "ccd04de38231ebeea7c7cc5af4cf5afab7a2a718574e464def4d53d7d9d86160",
+        "w": 52
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-2.8ea40c381ff81f7153b20e429c9859e7d92d1b7fc4f08cfa7f6910e9e28df557.png",
+      "sha256": "8ea40c381ff81f7153b20e429c9859e7d92d1b7fc4f08cfa7f6910e9e28df557"
+    },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-3.png": {
+      "dims": [
+        460,
+        339
+      ],
+      "mask": {
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAjAAAAAAAAAAAAABEQAAAAAAAAAAAAAJmYAAAAAAAAAAAADNyAAAAAwAAAAAAAbuwAAAAeEAAAAAAD/+wAAAHjAAAAAAA//8AAAD5wAAAAAAH//gAAA/+AAAAAAA//4AAAf/GAAAAAAP//4AAH//gAAAAAB//+AAD//4AAAAAAP//wAA//+YAAAAAB//+AAP//+AAAAAAf//4AH///gAAAAAD///AB///4AAAAAAf//wAf//+AAAAAAD///AH///8AAAAAAf//4H////gAAAAAD///B////wAAAAAA///8f///8AAAAAAH///n////AAAAAAA////////4AAAAAAH///////+AAAAAAA////////gAAAAAAH///////4AAAAAAA///////+AAAAAAA////////gAAAAAAf///////wAAAAAAH///////8AAAAAAB////////gAAABgAf///////4AAAH3D/////////AAAAfH/////////wAAAH/gf///////+AAAH/8Af///////wAAD//AA///////+AABH/wAB///////wAAD/8AAH//////8AAA+eAAAf//////wAAD1gAAB//////8AAAcsAAAH//////gAAA5AAAAf/////8AAABgAAAD//////AAAAAAAAAP/////wAAAAAAAAB/////8AAAAAAAAAH////4AAAAAAAAAAf////gAAAAAAAAAB////8AAAAAAAAAAH////wAAAAAAAAAAf////AAAAAAAAAAA////4AAAAAAAAAAD////gAAAAAAAAAAH///+AAAAAAAAAAA////wAAAAAAAAAAH////AAAAAAAAAAA////8AAAAAAAAAAH+f//wAAAAAAAAAA/wgP/AAAAAAAAAAD3AB/8AAAAAAAAAAOcAH/wAAAAAAAAAAAAA//AAAAAAAAAAAAAD/+AAAAAAAAAAAAAf/4AAAAAAAAAAAAB//AAAAAAAAAAAAAH/8AAAAAAAAAAAAA//AAAAAAAAAAAAADwAAAAAAAAAAAAAAIAAAA=",
+        "encoding": "msb-first-row-major-base64",
+        "h": 69,
+        "sha256": "bec088d9e954eb6afb83d6453d5b4d5eeff29d9ffaedc0a8fece242806cf9e26",
+        "w": 93
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-3.d9e93f5cdafb38bba0ed4d14bbd26a9e7dcfffe100cb04f12f9cbcc82d6e6a89.png",
+      "sha256": "d9e93f5cdafb38bba0ed4d14bbd26a9e7dcfffe100cb04f12f9cbcc82d6e6a89"
+    },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-4.png": {
+      "dims": [
+        460,
+        456
+      ],
+      "mask": {
+        "bits": "AAAAAAAAAAAAAAAAAAD//gAAAAAAAAAAAH///gAAAAAAAAAAD////gAAAAAAAAAB////AAAAAAAAAAAf///AAAAAAAAAAAP///wAAAAAAAAAA/////AAAAAAAAAAf////8AAAAAAAAAD/////gAAAAAAAAAH////+AAAAAAAAAAP////wAAAAAAAAAAf////AAAAAAAAAAB////4AAAAAAAAAAH////gAAAAAAAAAA////8AAAAAAAAAAD////wAAAAAAAAAAf///+AAAAAAAAAAD////4AAAAAAAAAAf////gAAAAAAAAAB////+AAAAAAAAAAP////4AAAAAAAAAB/////wAAAAAAAAAP/////AAAAAAAAAB/////+AAAAAAAAAP/////8AAAAAAAAB//////wAAAAAAAAf//////gAAAAAAAD//////+AAAAAAAAf//////4AAAAAAAD///////gAAAAAAAf//////+AAAAAAAH///////4AAAAAAA////////gAAAAAAH///////+AAAAAAA////////4AAAAAAH////////gAAAAAAf///////+AAAAAAD////////wAAAAAAf////////AAAAAAD////////8AAAAAAf////////4AAAAAB/////////gAAAAAP////////8AAAAAA/////////wAAAAAH/////////AAAAAAf////////8AAAAAD/////////gAAAAAP////////+AAAAAB/////////4AAAAAH/////////AAAAAAf////////8AAAAAB/////////gAAAAAH////////+AAAAAAf////////wAAAAAD/////////AAAAAAP////////8AAAAAAf////////wAAAAAB////////+AAAAAAH////////4AAAAAAf////////gAAAAAA////////+AAAAAAD////////4AAAAAAH////////gAAAAAAf///////8AAAAAAA////////wAAAAAA////////PAAAAAAP///////8cAAAAAH+///////4wAAAABwA///D///CAAAAAIAH/AAH//8AAAAAAAH/4AAf//AAAAAAAf48AAA//4AAAAAA/4EAAAD//gAAAAAf38AAAAH/+AAAAAD8DwAAAAf/4AAAAA8AFAAAAA//gAAAAHAAIAAAAB/8AAAABgAAAAAAAH/wAAAAEAAAAAAAAf/AAAAAAAAAAAAAB/8AAAAAAAAAAAAAH/wAAAAAAAAAAAAA/+AAAAAAAAAAAAAD/4AAAAAAAAAAAAAP/gAAAAAAAAAAAAA/8AAAAAAAAAAAAAD/wAAAAAAAAAAAAAf+AAAAAAAAAAAAAB/wAAAAAAAAAAAAAH+AAAAAAAAAAAAAAegAAAAAAAAAAAAAAAA=",
+        "encoding": "msb-first-row-major-base64",
+        "h": 92,
+        "sha256": "66124e221acae55056cb8174ff58a0a0984d998ff4c47d9ed88cca9feb03de93",
+        "w": 93
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-4.5208b6c5fc8e7ac45cbcd510f100cf0ff61bb1fe63ad995e679133f27d292f14.png",
+      "sha256": "5208b6c5fc8e7ac45cbcd510f100cf0ff61bb1fe63ad995e679133f27d292f14"
+    },
+    "/assets/bundle-catalog/bundle-previews/holiday-woodblock-5.png": {
+      "dims": [
+        459,
+        407
+      ],
+      "mask": {
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAABmAAAAAAAAAAAAAAZgAAAAAAAAAAAAADZAAAAAAAAAAAAAA/4AAAAAAAAAAAAAP+AAAAAAAAAAAAAD/gAAAAAAAAAAAAA/8AAAAAAAAAAAAAP/AAAAAAAAAAAAAD/2AAAAAAAAAAAAAf/gAAAAAAAAAAAAH/8AAAAAAAAAAAAB//AAAAAAAAAAAAAP/wAAAAAAAAAAAAD//AAAAAAAAAAAAA//4AAAAAAAAAAAAH//AAAAD8AAAAAAB//wAAAf+AAAAAAAP/+AAA//+AAAAAAD//wAA///wAAAAAA//+AA///wAAAAAAH//gA///wAAAAAAA//8A////wAAAAAAP//Af///8AAAAAAD//4P///+AAAAAAAf//n////AAAAAAAH///////wAAAAAP+///////8AAAAAH/////////AAAHgB/////////gAAH8A/////////4AAAfx//////////AAAZ///////////gAAP/gD////////wAAD/4AP///////+AAAP/AA////////gAAA/4AD///////AAAAH/AAf//////4AAAA/8AB//////+AAAAP/AAH//////4AAAB/QAAf//////AAAAPwAAD//////wAAAB4AAAP//////AAAAMAAAB//////4AAAAAAAAP//////AAAAAAAAA//////wAAAAAAAAH/////+AAAAAAAAA//////wAAAAAAAAD/////+AAAAAAAAAf/////wAAAAAAAAB/////8AAAAAAAAAH/////gAAAAAAAAAf////4AAAAAAAAAB////8AAAAAAAAAAP////wAAAAAAAAAA/////AAAAAAAAAAB////8AAAAAAAAAAH////gAAAAAAAAAAf///+AAAAAAAAAAA////4AAAAAAAAAAB////gAAAAAAAAAAD///+AAAAAAAAAAAH///4AAAAAAAAAAAH///gAAAAAAAAAADh///AAAAAAAAAABwcH/8AAAAAAAAAAZsAP/4AAAAAAAAADGAAH/gAAAAAAAAAZmAAf/AAAAAAAAACsQAB/+AAAAAAAAAJgAAH/4AAAAAAAAArAAAf/wAAAAAAAAA4AAB//gAAAAAAAACgAAH//AAAAAAAAAAAAAf/8AAAAAAAAAAAAB/AAAAAAAAAAAAAAD4AAAAAAAAAAAAAAPAAAAAAAAAAAAAAA4AAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAA",
+        "encoding": "msb-first-row-major-base64",
+        "h": 82,
+        "sha256": "a1746b47b8438901b561e0a5c7d4d5156fbaa97ccfe915e9c5142dd121838959",
+        "w": 93
+      },
+      "render_url": "/assets/bundle-catalog/bundle-previews/collage/holiday-woodblock-5.ffc8cee9d33cc62c0ee65c3aac7b7aac55198fbcd0edc4c98682a684955d8eb4.png",
+      "sha256": "ffc8cee9d33cc62c0ee65c3aac7b7aac55198fbcd0edc4c98682a684955d8eb4"
+    },
     "/assets/bundle-catalog/bundle-previews/official-western-us-impressionist-0.png": {
       "dims": [
         882,

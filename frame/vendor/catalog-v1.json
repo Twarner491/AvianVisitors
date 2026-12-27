@@ -102,6 +102,39 @@
         "url": "https://avianvisitors.com/api/bundles/manifests/23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd.json"
       },
       "availability": "installable"
+    },
+    {
+      "id": "official-holiday-woodblock-ca",
+      "name": "Holiday Woodblock - Canada",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d",
+        "bytes": 229207,
+        "url": "https://avianvisitors.com/api/bundles/manifests/2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-holiday-woodblock-us",
+      "name": "Holiday Woodblock - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676",
+        "bytes": 384116,
+        "url": "https://avianvisitors.com/api/bundles/manifests/65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676.json"
+      },
+      "availability": "installable"
+    },
+    {
+      "id": "official-holiday-woodblock-mx",
+      "name": "Holiday Woodblock - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48",
+        "bytes": 365513,
+        "url": "https://avianvisitors.com/api/bundles/manifests/48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48.json"
+      },
+      "availability": "installable"
     }
   ]
 }

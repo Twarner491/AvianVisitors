@@ -127,7 +127,7 @@ If the installed refresher itself is missing or unsafe, use the verified setup c
 
 ## 3. Illustration bundles
 
-New stations include Japanese Woodblock for western North America. Under **Settings → Bird bundle**, choose Japanese Woodblock or Evolutionary Impressionist, then Canada, the United States or Mexico. You can also browse styles at [avianvisitors.com/bundles](https://avianvisitors.com/bundles). Select a region and use the local station link or copy the command to run over SSH on a station or BirdFrame:
+New stations include Japanese Woodblock for western North America. Under **Settings → Bird bundle**, choose Japanese Woodblock, Evolutionary Impressionist or Holiday Woodblock, then Canada, the United States or Mexico. You can also browse styles at [avianvisitors.com/bundles](https://avianvisitors.com/bundles). Select a region and use the local station link or copy the command to run over SSH on a station or BirdFrame:
 
 ```bash
 sudo avian-bundle use '<BUNDLE_ID>'
