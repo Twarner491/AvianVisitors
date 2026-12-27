@@ -76,6 +76,32 @@ GEMINI_GENERATE_URL = (
 )
 POSES = {1: "perched", 2: "in flight with wings spread"}
 
+# ---- Native transparent output ----
+# Models that return a true RGBA PNG through the Interactions API
+# (response_format.background = "transparent"). With one of these
+# selected as GEMINI_IMAGE_MODEL the pipeline renders the bird on a
+# transparent ground directly: no cream ground to remove, so the
+# chroma cut / BiRefNet steps are skipped entirely. This also removes
+# the whole class of pale-plumage cutout failures (a Verdin's cream
+# belly is indistinguishable from the cream ground to any color key).
+# Add model IDs here as Google ships them.
+NATIVE_ALPHA_MODELS = {"gemini-nano-banana-3"}
+GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+GEMINI_INTERACTIONS_REVISION = "2026-05-20"
+
+# Replaces the prompt's cream-ground paragraph for native output.
+# Phrasing matters: naming "white background" or "checkerboard" biases
+# the model toward painting one.
+TRANSPARENT_GROUND_PARAGRAPH = (
+    "The bird is ISOLATED ON A FULLY TRANSPARENT BACKGROUND. There is no "
+    "background at all: NO paper ground, NO branch, NO twig, NO perch, NO "
+    "leaves, NO foliage, NO substrate, NO scenery, NO sky, NO moon, NO "
+    "water - only the bird, cut out cleanly with crisp silhouette edges, "
+    "zero outline halo, zero outer glow, zero drop shadow. The perch is "
+    "purely implied by toe posture - it is NEVER rendered. NO border or "
+    "frame, NO text or signature."
+)
+
 # Genera where Gemini's prior collapses to Blue Jay markings unless we
 # attach a Blue Jay anti-reference. Add to this set if you find another
 # blue-songbird genus that needs the contrastive nudge.
@@ -557,6 +583,196 @@ def _mime_for(p: Path) -> str:
     return "application/octet-stream"
 
 
+def native_alpha_enabled() -> bool:
+    """True when the pipeline should render true-RGBA output directly.
+
+    Automatic when the selected image model supports it. Overrides:
+    AVIAN_NATIVE_ALPHA=0 forces the legacy cream-ground path even on a
+    capable model; AVIAN_NATIVE_ALPHA=1 forces the native attempt for a
+    model not yet listed in NATIVE_ALPHA_MODELS (new releases)."""
+    override = os.environ.get("AVIAN_NATIVE_ALPHA", "").strip()
+    if override == "0":
+        return False
+    if override == "1":
+        return True
+    return image_model() in NATIVE_ALPHA_MODELS
+
+
+def adapt_prompt_for_native(prompt: str) -> str:
+    """Swap the cream-ground paragraph for the transparent-ground one.
+    If the template was edited and the paragraph is gone, append the
+    instruction as an override instead."""
+    adapted, n = re.subn(
+        r"The bird sits on a CONSISTENT WARM CREAM.*?(?=\n\n)",
+        TRANSPARENT_GROUND_PARAGRAPH, prompt, count=1, flags=re.S)
+    if n == 0:
+        adapted = prompt + "\n\nOVERRIDE: " + TRANSPARENT_GROUND_PARAGRAPH
+    return adapted
+
+
+def _find_interaction_image(obj):
+    """Depth-first search for an image block ({data, mime_type}) in an
+    Interactions API response; tolerant of envelope differences across
+    API revisions."""
+    if isinstance(obj, dict):
+        mime = obj.get("mime_type", obj.get("mimeType", ""))
+        if obj.get("data") and isinstance(mime, str) and mime.startswith("image/"):
+            return obj["data"]
+        for v in obj.values():
+            found = _find_interaction_image(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = _find_interaction_image(v)
+            if found:
+                return found
+    return None
+
+
+def gen_one_native(
+    api_key: str,
+    prompt: str,
+    sci: str,
+    com: str,
+    pose: int,
+    positive_ref: Path | None = None,
+    anti_ref: Path | None = None,
+    anti_ref_key: str | None = None,
+    species_note: str | None = None,
+    style_ref: Path | None = None,
+) -> bytes:
+    """gen_one's twin for models with native transparent output: one
+    Interactions API call returning a true RGBA PNG, same bounded retry.
+
+    Raises RuntimeError when the response carries no image, the image
+    isn't RGBA, or the alpha channel is too weak to be a real cutout -
+    callers can catch that and fall back to the cream-ground path."""
+    body = (adapt_prompt_for_native(prompt)
+            .replace("{sci_name}", sci)
+            .replace("{com_name}", com)
+            .replace("{pose}", POSES[pose])
+            .replace("{anti_ref_line}", _anti_ref_line(anti_ref_key)))
+    if species_note:
+        body = body + "\n\nSpecies-specific note: " + species_note
+
+    blocks: list[dict] = [{"type": "text", "text": body}]
+    if positive_ref:
+        # Same 384px downscale rationale as gen_one: keep the photo a
+        # species signal, not a style signal.
+        try:
+            from PIL import Image
+            from io import BytesIO
+            img = Image.open(positive_ref).convert("RGB")
+            w, h = img.size
+            if max(w, h) > 384:
+                scale = 384 / max(w, h)
+                img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+            buf = BytesIO()
+            img.save(buf, format="PNG", optimize=True)
+            ref_bytes = buf.getvalue()
+            ref_mime = "image/png"
+        except Exception:
+            ref_bytes = positive_ref.read_bytes()
+            ref_mime = _mime_for(positive_ref)
+        blocks.append({"type": "text", "text": "IMAGE 1 (positive, target species):"})
+        blocks.append({"type": "image", "mime_type": ref_mime,
+                       "data": base64.b64encode(ref_bytes).decode()})
+    if anti_ref:
+        anti_name = (ANTI_REFS.get(anti_ref_key or "") or {}).get(
+            "common_name", "lookalike species"
+        )
+        blocks.append({"type": "text",
+                       "text": f"IMAGE 2 (negative, {anti_name}, do NOT copy):"})
+        blocks.append({"type": "image", "mime_type": _mime_for(anti_ref),
+                       "data": base64.b64encode(anti_ref.read_bytes()).decode()})
+    if style_ref:
+        blocks.append({"type": "text", "text": (
+            "IMAGE 3 (positive STYLE reference - Edo-period kachō-e woodblock "
+            "print). The species in IMAGE 3 is irrelevant; only its painting "
+            "technique is borrowed (flat washes, confident outlines). DO NOT "
+            "copy any branches, leaves, water, moon, or scenery from IMAGE 3, "
+            "and DO NOT copy its paper ground - the output background stays "
+            "fully transparent.")})
+        blocks.append({"type": "image", "mime_type": _mime_for(style_ref),
+                       "data": base64.b64encode(style_ref.read_bytes()).decode()})
+
+    payload = {
+        "model": image_model(),
+        "input": blocks,
+        "response_format": {
+            "type": "image",
+            "background": "transparent",
+            "mime_type": "image/png",
+            "aspect_ratio": "1:1",
+            "image_size": "2K",
+        },
+    }
+    # API key as header, NOT URL - same logging rationale as gen_one.
+    req = urllib.request.Request(
+        GEMINI_INTERACTIONS_URL,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json",
+                 "x-goog-api-key": api_key,
+                 "Api-Revision": GEMINI_INTERACTIONS_REVISION},
+        method="POST",
+    )
+
+    backoff = 4.0
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                resp = json.loads(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            code = e.code
+            if code in (429, 500, 502, 503, 504) and attempt < 3:
+                ra = e.headers.get("Retry-After")
+                e.close()
+                try:
+                    retry_after = float(ra) if ra else backoff
+                except (TypeError, ValueError):
+                    retry_after = backoff
+                time.sleep(retry_after)
+                backoff *= 2
+                continue
+            e.close()
+            hint = ("; check GEMINI_IMAGE_MODEL and that the key has access "
+                    "to the Interactions API") if code in (400, 404) else ""
+            raise RuntimeError(
+                f"Gemini interactions request failed (HTTP {code}){hint}") from None
+        except (TimeoutError, urllib.error.URLError) as e:
+            if isinstance(e, TimeoutError) or isinstance(e.reason, TimeoutError):
+                raise RuntimeError("Gemini interactions request timed out") from None
+            if attempt < 3:
+                time.sleep(backoff)
+                backoff *= 2
+                continue
+            raise RuntimeError(
+                "Gemini interactions request failed (network error)") from None
+
+    data = _find_interaction_image(resp)
+    if not data:
+        raise RuntimeError("interactions response carried no image")
+    png = base64.b64decode(data)
+
+    # Sanity-check the alpha so a bad render (opaque, checkerboard-painted,
+    # or near-opaque 253/255 alpha) falls back instead of shipping.
+    from PIL import Image
+    from io import BytesIO
+    with Image.open(BytesIO(png)) as im:
+        if im.mode != "RGBA":
+            raise RuntimeError(f"native-alpha render returned {im.mode}, not RGBA")
+        hist = im.getchannel("A").histogram()
+    total = sum(hist)
+    transparent = hist[0] / total
+    opaque = hist[255] / total
+    if transparent < 0.30 or opaque < 0.03:
+        raise RuntimeError(
+            f"weak alpha (transparent {transparent:.0%}, opaque {opaque:.0%})")
+    return png
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -650,7 +866,11 @@ def main() -> int:
         print(f"[notes] loaded per-species addenda for {len(notes)} species")
 
     total = len(species) * len(args.poses)
+    native = native_alpha_enabled()
     print(f"generating up to {total} illustrations with {model} into {args.out}/")
+    if native:
+        print("[native] model renders true RGBA - output needs no cutout: "
+              "skip cutout.py and go straight to build_masks.py")
     for key, p in anti_paths.items():
         print(f"[refs] {ANTI_REFS[key]['common_name']} anti-reference: {p.name}")
 
@@ -681,11 +901,12 @@ def main() -> int:
                 style_ref_path = args.styles / select_style_ref(sci, pose)
                 if not style_ref_path.exists():
                     style_ref_path = None
-                data = gen_one(gemini_key, prompt, sci, com, pose,
-                               positive_ref=pos_ref, anti_ref=anti,
-                               anti_ref_key=anti_key_for_call,
-                               species_note=notes.get(sci),
-                               style_ref=style_ref_path)
+                render = gen_one_native if native else gen_one
+                data = render(gemini_key, prompt, sci, com, pose,
+                              positive_ref=pos_ref, anti_ref=anti,
+                              anti_ref_key=anti_key_for_call,
+                              species_note=notes.get(sci),
+                              style_ref=style_ref_path)
                 with open_source_image(data) as image:
                     image.load()
                     with build_masks.included_art_write_transaction(
@@ -697,7 +918,8 @@ def main() -> int:
                 refs_tag = "+ref" if pos_ref else ""
                 anti_tag = "+anti" if anti else ""
                 note_tag = "+note" if notes.get(sci) else ""
-                print(f"  [ok]   {fname} ({len(data)//1024} KB){refs_tag}{anti_tag}{note_tag}")
+                native_tag = "+native" if native else ""
+                print(f"  [ok]   {fname} ({len(data)//1024} KB){refs_tag}{anti_tag}{note_tag}{native_tag}")
             except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, OSError, ValueError) as e:
                 failed += 1
                 first_fail = first_fail or fname

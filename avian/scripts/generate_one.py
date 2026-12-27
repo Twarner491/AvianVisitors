@@ -146,6 +146,32 @@ def chroma_cut(src: Path, dst: Path) -> None:
     build_masks.fsync_directory(dst.parent)
 
 
+def native_finalize(src: Path, dst: Path) -> None:
+    """chroma_cut's counterpart for a native-alpha render: the model
+    already returned a true RGBA cutout, so there is no ground to remove -
+    just crop to the bird (same 3% pad as chroma_cut) and downscale the
+    2K render to the bundle-asset scale. The full-size RGBA stays in raw/
+    like the cream renders."""
+    with open_source_image(src.read_bytes()) as source:
+        im = source.convert("RGBA")
+        arr = np.asarray(im)
+        ys, xs = np.nonzero(arr[..., 3])
+        if ys.size == 0:
+            raise RuntimeError("native render has no opaque pixels")
+        h, w = arr.shape[:2]
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        pad = round(0.03 * max(y1 - y0, x1 - x0))
+        y0 = max(0, y0 - pad); x0 = max(0, x0 - pad)
+        y1 = min(h, y1 + pad); x1 = min(w, x1 + pad)
+        out = Image.fromarray(arr[y0:y1, x0:x1])
+    if max(out.size) > 1000:
+        scale = 1000 / max(out.size)
+        out = out.resize((round(out.width * scale), round(out.height * scale)),
+                         Image.LANCZOS)
+    save_png_atomic(out, dst)
+    build_masks.fsync_directory(dst.parent)
+
+
 def record_cut(slug: str, kind: str) -> None:
     cuts = {}
     if CUTS.exists():
@@ -229,11 +255,28 @@ def main() -> int:
                                       else "turdus-migratorius-2.png")
                 if not style_path.exists():
                     style_path = None
-            png = pregen.gen_one(key, prompt, sci, com, pose,
-                                 positive_ref=pos_ref,
-                                 anti_ref=anti, anti_ref_key=anti_key if anti else None,
-                                 species_note=notes.get(sci),
-                                 style_ref=style_path)
+            native_png = None
+            if pregen.native_alpha_enabled():
+                try:
+                    native_png = pregen.gen_one_native(
+                        key, prompt, sci, com, pose,
+                        positive_ref=pos_ref,
+                        anti_ref=anti, anti_ref_key=anti_key if anti else None,
+                        species_note=notes.get(sci),
+                        style_ref=style_path)
+                except Exception as native_err:
+                    # Never strand the station: any native-path failure
+                    # (API shape change, weak alpha, model access) falls
+                    # back to the cream-ground + chroma-cut path.
+                    print(f"[native] falling back to cream pipeline: {native_err}",
+                          file=sys.stderr)
+            png = None
+            if native_png is None:
+                png = pregen.gen_one(key, prompt, sci, com, pose,
+                                     positive_ref=pos_ref,
+                                     anti_ref=anti, anti_ref_key=anti_key if anti else None,
+                                     species_note=notes.get(sci),
+                                     style_ref=style_path)
             raw_path = RAW / fname
             if not content_invalidated:
                 # From this point a killed or partially failed render may have
@@ -241,11 +284,19 @@ def main() -> int:
                 # until build_masks commits both tables and a fresh nonce.
                 build_masks.invalidate_content_revision(revision_state)
                 content_invalidated = True
-            durable_atomic_bytes(raw_path, png)  # keep the raw for the upgrade pass
-            chroma_cut(raw_path, out)
-            record_cut(fname[:-4], "chroma")
-            made.append(fname)
-            print(f"[ok] {fname} ({len(png) // 1024}KB raw, chroma cut)")
+            if native_png is not None:
+                # Already a true cutout: no chroma cut, and no cuts.json
+                # entry - there is nothing for the BiRefNet pass to upgrade.
+                durable_atomic_bytes(raw_path, native_png)
+                native_finalize(raw_path, out)
+                made.append(fname)
+                print(f"[ok] {fname} ({len(native_png) // 1024}KB raw, native alpha)")
+            else:
+                durable_atomic_bytes(raw_path, png)  # keep the raw for the upgrade pass
+                chroma_cut(raw_path, out)
+                record_cut(fname[:-4], "chroma")
+                made.append(fname)
+                print(f"[ok] {fname} ({len(png) // 1024}KB raw, chroma cut)")
             if pose == 1:
                 write_state(running=True, sci=sci, com=com, step="render flight")
                 time.sleep(args.sleep)
