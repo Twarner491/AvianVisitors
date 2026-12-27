@@ -26,16 +26,27 @@ shoot = true
 hours = 24             # window shown on the frame
 
 # --- Titles and look (used when this Pi renders, i.e. shoot = true) ----------
+shoot_style = "collage"
 shoot_title = "Avian Visitors"
 shoot_subtitle = "Heard Today"
 # Set shoot_title = "" to hide the frame title without hiding bird names.
-bird_names = false       # run `birdframe-names on` to show them
+bird_names = false       # handwritten labels; run `birdframe-names on` to show them
 # shoot_headline_px = 42
 # shoot_eyebrow_px = 18
 # shoot_lowercase = false
 # shoot_mat = 0.04
 # shoot_small_floor = 0.04
 # shoot_count_exp = 0.65   # tile size vs call count; higher = the loudest birds dominate more
+
+# Or show one bird at a time, changing every spotlight_minutes (below). Swap the
+# shoot_style, shoot_title and shoot_subtitle lines above for these:
+# shoot_style = "spotlight"
+# shoot_title = "{scientific_name}"
+# shoot_subtitle = "{name}"
+# shoot_caption = "{about}"         # under the bird: a sentence from Wikipedia
+# shoot_footnote = "{last_heard}"   # under the caption; mic only
+# All four take plain text, these placeholders or a mix. A line whose
+# placeholder has no value is left out.
 
 # --- Panel ------------------------------------------------------------------
 rotate = 90            # 90 or 270 if the frame hangs the other way up
@@ -51,6 +62,7 @@ opening = 0.7071       # opening height as a panel fraction; raise toward 0.98 f
 quiet_start = 0        # 0/0 = always refresh on change; e.g. 22 and 6 mutes 22:00-06:00
 quiet_end = 0
 heal_hours = 24        # force a refresh at least this often
+spotlight_minutes = 30 # how long each bird holds the spotlight; the timer checks every 15
 
 # --- Paths ------------------------------------------------------------------
 state = "~/.birdframe/state.json"

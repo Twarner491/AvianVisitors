@@ -98,6 +98,55 @@ CAPTURE_LAYOUT = """() => {
   return {images, labels, token: c.dataset.frameToken, revision: c.dataset.frameRevision};
 }"""
 
+# Spotlight: set the title, the caption and the footnote in one centred column,
+# `column` of the page wide, the title and caption each a fixed gap from the
+# bird and its label. The title wraps within the column; only a word too long
+# for it shrinks. A block taller than the page is scaled down to fit it.
+SPOTLIGHT_LAYOUT = """({caption, footnote, column}) => {
+  document.body.style.transform = 'none';
+  const width = innerWidth * column;
+  const head = document.querySelector('.static-head');
+  const name = document.querySelector('.static-head h1');
+  if (head && name) {
+    head.style.setProperty('width', width + 'px', 'important');
+    head.style.setProperty('margin', '0 auto', 'important');
+    head.style.setProperty('padding', '0', 'important');
+    name.style.setProperty('line-height', '1.12', 'important');
+    let size = parseFloat(getComputedStyle(name).fontSize);
+    while (name.scrollWidth > name.clientWidth && size > 12) {
+      name.style.setProperty('font-size', --size + 'px', 'important');
+    }
+  }
+  const bird = [...document.querySelectorAll('#collage .gtile, #collage .gtile-label text')]
+    .map(e => e.getBoundingClientRect());
+  if (!bird.length) return;
+  if (head) {
+    const drop = Math.min(...bird.map(r => r.top)) - head.getBoundingClientRect().bottom - 56;
+    head.style.setProperty('transform', 'translateY(' + Math.max(0, drop) + 'px)', 'important');
+  }
+  const line = (cls, text, top) => {
+    let p = document.querySelector('.' + cls);
+    if (!p) {
+      p = document.createElement('p');
+      p.className = cls;
+      document.body.appendChild(p);
+    }
+    p.textContent = text;
+    p.style.left = (innerWidth - width) / 2 + 'px';
+    p.style.top = top + 'px';
+    p.style.width = width + 'px';
+    return text ? p.getBoundingClientRect().bottom : top;
+  };
+  const below = line('frame-caption', caption, Math.max(...bird.map(r => r.bottom)) + 44);
+  const bottom = line('frame-footnote', footnote, caption ? below + 22 : below);
+  const top = Math.min(...bird.map(r => r.top), head ? head.getBoundingClientRect().top : Infinity);
+  if (top < 0 || bottom > innerHeight) {
+    const scale = Math.min(1, (innerHeight - 16) / (bottom - top));
+    document.body.style.transformOrigin = '50% 0';
+    document.body.style.transform = 'translateY(' + (8 - top * scale) + 'px) scale(' + scale + ')';
+  }
+}"""
+
 # Deferred font/table retries run after 60/80 ms. Observe stability past both.
 FRAME_STABLE = """() => {
   const ready = (""" + FRAME_READY + """)();
@@ -212,12 +261,16 @@ def _frame_css(headline_px, eyebrow_px, lowercase, pad_top, pad_side, pad_bottom
         f".view#v0 {{ height: 100% !important; flex: 1 1 100% !important; padding: 6px 0 !important; }}"
         f".gcollage {{ max-width: none !important; }}"
         f".static-head {{ padding: 0 8px 14px !important; }}"
-        f".static-head .pre {{ font-size: {eyebrow_px}px !important; }}"
+        f".static-head .pre {{ font-size: {eyebrow_px}px !important; overflow: visible !important; }}"
         f".static-head h1 {{ font-size: {headline_px}px !important; }}"
         ".gtile-label text { fill: #000 !important; filter: none !important;"
         " font-weight: 400 !important; }"
         ".empty-nest .empty { font-size: 18px !important; font-weight: 650 !important;"
         " letter-spacing: 0.12em !important; color: #242424 !important; }"
+        ".frame-caption, .frame-footnote { position: absolute; margin: 0; text-align: center; color: #242424; }"
+        ".frame-caption { font: italic 400 16px/1.4 ui-serif, 'Iowan Old Style', Georgia, serif; }"
+        ".frame-footnote { font-family: inherit; font-size: 11px; font-weight: 600;"
+        " letter-spacing: 0.14em; text-transform: uppercase; }"
     )
     if lowercase:
         css += ".static-head h1 { text-transform: none !important; }"
@@ -240,11 +293,12 @@ def _frame_url(url, bird_names):
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
 
 
-def _make_api_handler(floor_frac, window_hours, auth, species=None, capture=None):
+def _make_api_handler(floor_frac, window_hours, auth, species=None, capture=None, only=None):
     """Re-window action=recent (to preview busy days) and floor the rarest
     counts so the packer draws them a little larger. With `species` set
     (--bird-weather), serve that list for recent and an empty body for the
-    other views, which have no backend in that mode."""
+    other views, which have no backend in that mode. With `only` set, keep
+    just those scientific names (the spotlight)."""
     def handler(route):
         req = route.request
         if "action=recent" not in req.url:
@@ -268,7 +322,8 @@ def _make_api_handler(floor_frac, window_hours, auth, species=None, capture=None
             if any(not isinstance(s, dict) or not isinstance(s.get("sci"), str)
                    or not s["sci"].strip() for s in data["species"]):
                 raise ValueError("recent API has an invalid species")
-            data = {**data, "species": [dict(s) for s in data["species"]]}
+            data = {**data, "species": [dict(s) for s in data["species"]
+                                        if only is None or s["sci"] in only]}
             if capture is not None:
                 capture["token"] = capture.get("token", 0) + 1
                 capture["species"] = [dict(s) for s in data["species"]]
@@ -415,7 +470,7 @@ def shoot(url, out, *, title=None, subtitle=None, vw=600, vh=800, dsf=2,
           count_exp=0.4, cluster_pad=1, label_min_px=11, small_floor=0.04, window_hours=None,
           timeout_ms=45000, user=None, password=None, species=None, cutout_base=None,
           cutout_local=None, cutout_resolver=None, dims_path=None, masks_path=None,
-          bundle_assets=None, empty_text="listening for birds…", bird_names=False, capture=None):
+          bundle_assets=None, empty_text="listening for birds…", bird_names=False, only=None, spotlight=None, capture=None):
     size = _output_size(vw, vh, dsf)
     pad_side, pad_top, pad_bottom = int(vw * mat), int(vh * mat * 0.92), int(vh * mat)
     auth = "Basic " + base64.b64encode(f"{user}:{password or ''}".encode()).decode() if user else None
@@ -445,7 +500,7 @@ def shoot(url, out, *, title=None, subtitle=None, vw=600, vh=800, dsf=2,
                 misses = []
                 bundle_errors = []
                 observed = {}
-                page.route("**/birdnet-api.php**", _make_api_handler(small_floor, window_hours, auth, species, observed))
+                page.route("**/birdnet-api.php**", _make_api_handler(small_floor, window_hours, auth, species, observed, only))
                 page.route("**/apt.js*", _make_js_handler(
                     cluster_xbias, cluster_ybias, count_exp, cluster_pad,
                     label_min_px, auth, misses))
@@ -542,6 +597,8 @@ def shoot(url, out, *, title=None, subtitle=None, vw=600, vh=800, dsf=2,
                         page.evaluate("() => { const e = document.querySelector('.empty'); if (e) e.style.display = 'none'; }")
                     else:
                         page.evaluate("(t) => { const e = document.querySelector('.empty'); if (e) e.textContent = t; }", empty_text)
+                    if spotlight is not None:
+                        page.evaluate(SPOTLIGHT_LAYOUT, spotlight)
                     page.wait_for_function("""async () => {
                       await Promise.all([...document.querySelectorAll('#collage img')].map(i => i.decode()));
                       await document.fonts.ready;
