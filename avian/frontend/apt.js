@@ -1884,7 +1884,12 @@
       if (bx === sx && by === sy && pts.length > 2) break;
       pts.push([bx, by]);
     }
-    if (pts.length < 20) { edgeFitCache[slug] = false; return false; }
+    // A detached stroke can be the first ink on a mask. Skip edge fitting
+    // but keep the full silhouette for the tangent label.
+    if (pts.length < 20) {
+      edgeFitCache[slug] = { pts: [], w: w, h: h, at: at, cells: mask.cells };
+      return edgeFitCache[slug];
+    }
     // even spacing, then a light smooth so single-pixel stair-steps do not
     // read as curvature
     var rs = [pts[0]], acc = 0;
@@ -2593,7 +2598,7 @@
     // worth, and a supporting line at full size reads better than a contour
     // at half of it.
     var floorPx = Math.max(LABEL_MIN_PX, maxPx - 4);
-    var cands = pickEdge(out, W, H, nameEm, lays[lays.length - 1].em, maxPx, floorPx);
+    var cands = out.pts.length ? pickEdge(out, W, H, nameEm, lays[lays.length - 1].em, maxPx, floorPx) : [];
     var mid = [W / 2, H / 2], slack = 2 * LABEL_EXT;
     // How far the lettering's own box reaches past the tile.
     function spill(rows, px) {

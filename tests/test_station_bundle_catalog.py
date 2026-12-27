@@ -25,9 +25,9 @@ class StationBundleCatalogTests(unittest.TestCase):
 
     def test_catalog_contains_only_reviewed_packs(self) -> None:
         countries = {
-            "official-japanese-woodblock-ca": ("Canada", 404),
-            "official-japanese-woodblock-us": ("United States", 676),
-            "official-japanese-woodblock-mx": ("Mexico", 642),
+            f"official-{style}-{code}": (style, label, count)
+            for style in ("japanese-woodblock", "evolutionary-impressionist")
+            for code, label, count in (("ca", "Canada", 404), ("us", "United States", 676), ("mx", "Mexico", 642))
         }
         packs = {pack["id"]: pack for pack in self.catalog["packs"]}
         self.assertEqual(
@@ -49,23 +49,35 @@ class StationBundleCatalogTests(unittest.TestCase):
             with self.subTest(pack=pack["id"]):
                 self.assertEqual(pack["review"], "official")
                 if pack["id"] in countries:
-                    label, count = countries[pack["id"]]
+                    style, label, count = countries[pack["id"]]
                     self.assertEqual(pack["coverage"]["label"], label)
                     self.assertEqual(pack["coverage"]["region_codes"], [pack["id"][-2:].upper()])
-                    self.assertEqual(pack["style"]["id"], "japanese-woodblock")
+                    self.assertEqual(pack["style"]["id"], style)
                     self.assertEqual(pack["availability"], "installable")
                 else:
                     count = 439 if pack["id"] == "official-birds-of-america" else 333
                 self.assertEqual(pack["species_count"], count)
                 self.assertEqual(len(pack["species"]), count)
                 self.assertEqual(len(set(pack["species"])), count)
-                self.assertEqual(len(pack["previews"]), 5 if pack["id"] == "official-japanese-woodblock-ca" else 6)
+                self.assertEqual(len(pack["previews"]), 5 if pack["id"].endswith("-ca") else 6)
+
+        for code in ("ca", "us", "mx"):
+            self.assertEqual(
+                packs[f"official-evolutionary-impressionist-{code}"]["species"],
+                packs[f"official-japanese-woodblock-{code}"]["species"],
+            )
 
         self.assertIn("Poecile carolinensis", packs["official-japanese-woodblock-us"]["species"])
         kit = json.loads((ROOT / "frame/vendor/catalog-v1.json").read_text(encoding="utf-8"))
         pins = {pack["id"]: pack["manifest"] for pack in kit["packs"]}
+        gallery_path = ROOT / "avian/frontend/assets/bundle-catalog/catalog/bundles-v1.json"
+        gallery = json.loads(gallery_path.read_text(encoding="utf-8"))
+        listings = {pack["id"]: pack for pack in gallery["packs"]}
         for pack_id in countries:
             self.assertEqual(packs[pack_id]["manifest"], pins[pack_id])
+            self.assertEqual(listings[pack_id]["manifest"], pins[pack_id])
+            self.assertEqual(listings[pack_id]["coverage"], packs[pack_id]["coverage"])
+            self.assertEqual(listings[pack_id]["species_count"], packs[pack_id]["species_count"])
 
     def test_catalog_has_no_executable_or_caller_selected_install_surface(self) -> None:
         self.assertEqual(
