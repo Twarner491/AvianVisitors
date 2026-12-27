@@ -286,6 +286,18 @@ class FrameBundleRuntimeTests(unittest.TestCase):
                 "23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd",
                 365308,
             ),
+            "official-holiday-woodblock-ca": (
+                "2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d",
+                229207,
+            ),
+            "official-holiday-woodblock-us": (
+                "65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676",
+                384116,
+            ),
+            "official-holiday-woodblock-mx": (
+                "48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48",
+                365513,
+            ),
             "official-birds-of-america": (
                 "f367d5fa8c80aa2296dcf3750313d9b65b409a59135d203ac2ba6bd08a220847",
                 175796,

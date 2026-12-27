@@ -436,6 +436,229 @@
       "preview_url": "/assets/bundle-catalog/bundle-previews/impressionist-corvus-brachyrhynchos.png"
     },
     {
+      "id": "official-holiday-woodblock-ca",
+      "name": "Holiday Woodblock - Canada",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d",
+        "bytes": 229207,
+        "url": "https://avianvisitors.com/api/bundles/manifests/2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "category": "Traditional",
+        "id": "holiday-woodblock",
+        "name": "Holiday Woodblock",
+        "tags": [
+          "christmas",
+          "holiday",
+          "woodblock",
+          "winter",
+          "printmaking"
+        ]
+      },
+      "description": "The Japanese Woodblock birds dressed for December. Vermilion Santa caps and evergreen garlands for the perch, holly sprigs, gold-threaded pine, and ribbon-tied bells for the flight home.",
+      "review": "official",
+      "archive_bytes": 339294084,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 404,
+      "coverage": {
+        "group": "North America",
+        "label": "Canada",
+        "region_codes": [
+          "CA"
+        ]
+      },
+      "previews": [
+        {
+          "common_name": "American Robin",
+          "scientific_name": "Turdus migratorius",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-0.png"
+        },
+        {
+          "common_name": "Mallard",
+          "scientific_name": "Anas platyrhynchos",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-1.png"
+        },
+        {
+          "common_name": "Red-breasted Nuthatch",
+          "scientific_name": "Sitta canadensis",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-3.png"
+        },
+        {
+          "common_name": "Cedar Waxwing",
+          "scientific_name": "Bombycilla cedrorum",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-4.png"
+        },
+        {
+          "common_name": "Mountain Bluebird",
+          "scientific_name": "Sialia currucoides",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-5.png"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-cover.png",
+      "search_terms": [
+        "santa",
+        "tinsel",
+        "holly",
+        "Japanese Woodblock"
+      ]
+    },
+    {
+      "id": "official-holiday-woodblock-us",
+      "name": "Holiday Woodblock - United States",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676",
+        "bytes": 384116,
+        "url": "https://avianvisitors.com/api/bundles/manifests/65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "category": "Traditional",
+        "id": "holiday-woodblock",
+        "name": "Holiday Woodblock",
+        "tags": [
+          "christmas",
+          "holiday",
+          "woodblock",
+          "winter",
+          "printmaking"
+        ]
+      },
+      "description": "The Japanese Woodblock birds dressed for December. Vermilion Santa caps and evergreen garlands for the perch, holly sprigs, gold-threaded pine, and ribbon-tied bells for the flight home.",
+      "review": "official",
+      "archive_bytes": 595850615,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 676,
+      "coverage": {
+        "group": "North America",
+        "label": "United States",
+        "region_codes": [
+          "US"
+        ]
+      },
+      "previews": [
+        {
+          "common_name": "American Robin",
+          "scientific_name": "Turdus migratorius",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-0.png"
+        },
+        {
+          "common_name": "Mallard",
+          "scientific_name": "Anas platyrhynchos",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-1.png"
+        },
+        {
+          "common_name": "Barn Owl",
+          "scientific_name": "Tyto alba",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-2.png"
+        },
+        {
+          "common_name": "Red-breasted Nuthatch",
+          "scientific_name": "Sitta canadensis",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-3.png"
+        },
+        {
+          "common_name": "Cedar Waxwing",
+          "scientific_name": "Bombycilla cedrorum",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-4.png"
+        },
+        {
+          "common_name": "Mountain Bluebird",
+          "scientific_name": "Sialia currucoides",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-5.png"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-cover.png",
+      "search_terms": [
+        "santa",
+        "tinsel",
+        "holly",
+        "Japanese Woodblock"
+      ]
+    },
+    {
+      "id": "official-holiday-woodblock-mx",
+      "name": "Holiday Woodblock - Mexico",
+      "version": "1.0.0",
+      "manifest": {
+        "sha256": "48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48",
+        "bytes": 365513,
+        "url": "https://avianvisitors.com/api/bundles/manifests/48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48.json"
+      },
+      "availability": "installable",
+      "creator": "Avian Visitors and community contributors",
+      "repository_url": "https://github.com/Twarner491/AvianVisitors",
+      "style": {
+        "category": "Traditional",
+        "id": "holiday-woodblock",
+        "name": "Holiday Woodblock",
+        "tags": [
+          "christmas",
+          "holiday",
+          "woodblock",
+          "winter",
+          "printmaking"
+        ]
+      },
+      "description": "The Japanese Woodblock birds dressed for December. Vermilion Santa caps and evergreen garlands for the perch, holly sprigs, gold-threaded pine, and ribbon-tied bells for the flight home.",
+      "review": "official",
+      "archive_bytes": 556566042,
+      "license": "CC-BY-NC-SA-4.0",
+      "species_count": 642,
+      "coverage": {
+        "group": "North America",
+        "label": "Mexico",
+        "region_codes": [
+          "MX"
+        ]
+      },
+      "previews": [
+        {
+          "common_name": "American Robin",
+          "scientific_name": "Turdus migratorius",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-0.png"
+        },
+        {
+          "common_name": "Mallard",
+          "scientific_name": "Anas platyrhynchos",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-1.png"
+        },
+        {
+          "common_name": "Barn Owl",
+          "scientific_name": "Tyto alba",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-2.png"
+        },
+        {
+          "common_name": "Red-breasted Nuthatch",
+          "scientific_name": "Sitta canadensis",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-3.png"
+        },
+        {
+          "common_name": "Cedar Waxwing",
+          "scientific_name": "Bombycilla cedrorum",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-4.png"
+        },
+        {
+          "common_name": "Mountain Bluebird",
+          "scientific_name": "Sialia currucoides",
+          "url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-5.png"
+        }
+      ],
+      "preview_url": "/assets/bundle-catalog/bundle-previews/holiday-woodblock-cover.png",
+      "search_terms": [
+        "santa",
+        "tinsel",
+        "holly",
+        "Japanese Woodblock"
+      ]
+    },
+    {
       "archive_bytes": 820343429,
       "availability": "installable",
       "coverage": {

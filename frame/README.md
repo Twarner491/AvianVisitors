@@ -103,7 +103,7 @@ Slow, incomplete, or corrupt artwork and a changing collage leave the last good 
 
 ### Change the illustration bundle
 
-At [avianvisitors.com/bundles](https://avianvisitors.com/bundles), select a region and copy the command to run over SSH. For example, use `official-japanese-woodblock-us` or `official-evolutionary-impressionist-us` for the United States. Replace `-us` with `-ca` for Canada or `-mx` for Mexico.
+At [avianvisitors.com/bundles](https://avianvisitors.com/bundles), select a region and copy the command to run over SSH. For example, use `official-japanese-woodblock-us`, `official-evolutionary-impressionist-us` or `official-holiday-woodblock-us` for the United States. Replace `-us` with `-ca` for Canada or `-mx` for Mexico.
 
 ```bash
 sudo avian-bundle use '<BUNDLE_ID>'
